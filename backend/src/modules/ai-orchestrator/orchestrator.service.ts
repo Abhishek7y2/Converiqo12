@@ -422,17 +422,21 @@ export class KnowledgeOrchestrator {
             opts?.ragTimeoutMs ?? 3500,
             Number(process.env.VOICE_RAG_TIMEOUT_MS || 3500)
           );
+          const voiceContextTokens =
+            voiceIntent.subIntent === 'MENU_AVAILABILITY' || voiceIntent.subIntent === 'SERVICES'
+              ? 750
+              : 500;
           let searchRes = await withTimeout(
             this.kb.searchKnowledge(req.tenantId, {
               query: searchQuery,
-              limit: 3,
-              denseTopK: 3,
-              lexicalTopK: 3,
+              limit: 6,
+              denseTopK: 6,
+              lexicalTopK: 6,
               minSimilarity: 0.25,
               enableLexical: true,
               enableReranking: false,
               assembleParentContext: false,
-              maxContextTokens: 360,
+              maxContextTokens: voiceContextTokens,
               ...(req.allowedDocumentIds !== undefined ? { documentIds: req.allowedDocumentIds } : {}),
             }),
             voiceRagTimeout,
@@ -826,17 +830,21 @@ export class KnowledgeOrchestrator {
             }
           }
 
+          const voiceContextTokens =
+            voiceIntent.subIntent === 'MENU_AVAILABILITY' || voiceIntent.subIntent === 'SERVICES'
+              ? 750
+              : 500;
           const searchRes = await withTimeout(
             this.kb.searchKnowledge(req.tenantId, {
               query: searchQuery,
-              limit: isVoiceChannel ? 3 : 6,
-              denseTopK: isVoiceChannel ? 3 : 15,
-              lexicalTopK: isVoiceChannel ? 3 : 15,
+              limit: 6,
+              denseTopK: isVoiceChannel ? 6 : 15,
+              lexicalTopK: isVoiceChannel ? 6 : 15,
               minSimilarity: 0.25,
               enableLexical: true,
               enableReranking: !isVoiceChannel,
               assembleParentContext: false,
-              maxContextTokens: isVoiceChannel ? 360 : 2000,
+              maxContextTokens: isVoiceChannel ? voiceContextTokens : 2000,
               ...(req.allowedDocumentIds !== undefined
                 ? { documentIds: req.allowedDocumentIds }
                 : {}),

@@ -1,18 +1,15 @@
 # ==============================================================================
 # Converiqo Enterprise — Git Ignore Policy
 # ==============================================================================
+# Full-folder push policy: source code, documentation, spreadsheets, archives and
+# templates are tracked. Only dependencies, build caches, logs, real secrets and
+# old local Git metadata are excluded.
 
-# Dependencies
+# Dependencies & build caches (approx. 2.1 GB; GitHub rejects files >100 MB)
 node_modules/
 **/node_modules/
 .pnp
 .pnp.js
-
-# Excel / Temporary Data Spreadsheets
-*.xlsx
-*.xls
-
-# Build Outputs & Compiled Assets
 .next/
 **/.next/
 out/
@@ -36,7 +33,7 @@ lerna-debug.log*
 .cache/
 **/.cache/
 
-# Local Environment Secrets & Overrides (Do not commit actual secrets)
+# Local Environment Secrets & Overrides (never commit real credentials)
 .env
 .env.local
 .env.development.local
@@ -48,47 +45,8 @@ lerna-debug.log*
 *.key
 local_*.txt
 *_env.txt
-ENV_CREDENTIALS_TEMPLATE.txt
 
-# Archive & Binary Files (Per User Directive: Do Not Push Zip)
-_legacy_archive/
-*.zip
-*.tar
-*.gz
-*.rar
-*.7z
-New_Converiqo_Source_Code.zip
-
-# Abandoned, Unused & Non-Code Folders (Per User Directive)
-CRM Converico/
-CRM Screenhot/
-Whatsapp api Screenshot (2)/
-Whatsapp api Screenshot*/
-**/Whatsapp api Screenshot*
-AI Voice screen shot/
-Abhishek/
-prompts/
-screenshots/
-scratch/
-
-# Markdown Documentation Exclusion (Per User Directive: Preserve Root README.md Only)
-*.md
-**/*.md
-!/README.md
-!/plan.md
-!/PRD.md
-!/plan_architecture.md
-!/plan architecture.md
-!/IMPLEMENTATION_SPRINTS_PLAN.md
-!/DECISION_RECORD.md
-
-# Backend Artifacts
-backend/node_modules/
-backend/dist/
-backend/.env
-backend/.env.staging
-
-# Local history of flattened nested repositories (kept on disk, not uploaded)
+# Old local Git metadata from the previously nested repositories
 .git_local/
 
 # Operating System & IDE Artifacts
@@ -99,4 +57,3 @@ Desktop.ini
 .vscode/
 *.swp
 *.swo
-
