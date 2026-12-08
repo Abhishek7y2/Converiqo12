@@ -1,0 +1,13 @@
+flowchart TD
+    UI["Next.js 15 Frontend (CRM / Voice / WhatsApp)"] -->|"HTTP /api/v1/*"| API["Fastify v4 Backend (app.ts)"]
+    API -->|"makeTwilioCall()"| TEL["Telephony Selector (Twilio Primary / Exotel Failover)"]
+    TEL -->|"Calls.json"| TW["Twilio PSTN + Media Streams"]
+    TW -->|"wss://.../ws/v1/twilio-stream"| GW["TwilioStreamGateway (twilio-stream.gateway.ts)"]
+    GW -->|"openSttStream()"| STT["Streaming STT (Deepgram / AssemblyAI) or Buffered (Sarvam / Groq)"]
+    STT -->|"Transcript"| ORCH["KnowledgeOrchestrator (prepareVoiceTurnContext / respond)"]
+    ORCH -->|"evaluateUserInput()"| INGUARD["GuardrailService (Input)"]
+    ORCH -->|"getSmallKbForCag / searchKnowledge"| RAG["RAG Engine (MemoryVectorCache 512MB + PgVector/Qdrant + Lexical)"]
+    ORCH -->|"Grounded Prompt"| LLM["ProviderRouter (Sarvam / Groq / Gemini)"]
+    LLM -->|"sanitizeAndVerifyOutput (respond only)"| OUTGUARD["GuardrailService (Output)"]
+    OUTGUARD -->|"Clause Audio"| TTS["Cartesia WS / Sarvam Bulbul v3"]
+    TTS -->|"8kHz mu-law"| GW

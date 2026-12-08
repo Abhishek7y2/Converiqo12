@@ -1,0 +1,9 @@
+flowchart LR
+    A["Call Dispatch (~300-450 ms)"] --> B["PSTN Ringing (5-20 s Carrier)"]
+    B --> C["WSS Handshake (1,264 ms UAT / ~150-400 ms Edge)"]
+    C --> D["Greeting (< 50 ms Cache Hit)"]
+    D --> E["Echo Cooldown (300 ms) + Barge-In (5-10 frames)"]
+    E --> F["STT (NOT MEASURED live)"]
+    F --> G["Input Guardrail (< 1 ms)"]
+    G --> H["RAG: 0.06 ms Warm / 0.33 ms CAG / 1.08 ms RAM / 553 ms Cold Embed"]
+    H --> I["LLM + TTS (NOT MEASURED live)"]

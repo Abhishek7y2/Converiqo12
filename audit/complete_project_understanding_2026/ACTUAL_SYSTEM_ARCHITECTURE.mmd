@@ -1,0 +1,10 @@
+flowchart TD
+    FE["Next.js 15 Unified App (CRM / Voice / WhatsApp / Hub)"] -->|"HTTP /api/v1/* + WS"| BE["Fastify v4 Backend (app.ts + server.ts)"]
+    BE -->|"Prisma ORM (66 Models)"| PG["Neon PostgreSQL + pgvector (HNSW + GIN)"]
+    BE -->|"ioredis + Upstash REST"| RD["Upstash Redis (BullMQ + Cache + JTI)"]
+    BE -->|"Optional"| QD["Qdrant Cloud (Vectors + ChatMemory)"]
+    BE -->|"Optional"| MG["MongoDB Atlas (GridFS)"]
+    BE -->|"S3 SDK"| S3["AWS S3"]
+    BE -->|"/ws/v1/twilio-stream"| TW["Twilio PSTN / Exotel Failover"]
+    BE -->|"Graph API"| WA["Meta WhatsApp Cloud API"]
+    BE -->|"STT / LLM / TTS / Embed"| AI["Deepgram / AssemblyAI / Sarvam / Groq / Gemini / Cartesia"]

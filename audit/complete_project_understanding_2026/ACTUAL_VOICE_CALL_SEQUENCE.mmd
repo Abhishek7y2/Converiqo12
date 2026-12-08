@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant U as User / CRM
+    participant API as VoiceAgentController
+    participant TW as Twilio / Exotel
+    participant GW as TwilioStreamGateway
+    participant STT as Deepgram / AssemblyAI / Sarvam
+    participant RAG as KnowledgeOrchestrator + RAM Cache
+    participant LLM as Groq / Sarvam / Gemini
+    participant TTS as Cartesia / Sarvam
+
+    U->>API: POST /voice/telephony/twilio/call
+    API->>GW: prewarmGreeting()
+    API->>TW: Calls.json (or Exotel failover)
+    TW->>GW: WS Connect + start (streamToken, tenantId)
+    GW->>TW: playInitialGreeting (<50ms cache hit)
+    TW->>GW: media (8kHz mu-law 20ms frames)
+    GW->>STT: Forward mu-law frames
+    STT-->>GW: Transcript
+    GW->>RAG: prepareVoiceTurnContext()
+    RAG-->>GW: Grounded <evidence_set> Prompt
+    GW->>LLM: streamLlmWithHedging() (or respond fallback)
+    LLM-->>GW: Clauses
+    GW->>TTS: synthesizeMulaw8k()
+    TTS-->>GW: 8kHz mu-law Audio
+    GW->>TW: media + mark events

@@ -1,0 +1,5 @@
+/* Converiqo Typography Styles */
+:root {
+  --font-family-base: var(--font-inter, system-ui, -apple-system, sans-serif);
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}

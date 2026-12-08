@@ -1,0 +1,2366 @@
+// Converiqo Enterprise Suite - Core Platform Schema
+// Sprint 1: Authentication, Multi-Tenancy & RBAC Foundation
+// Sprint 2: CRM Leads Engine, Deduplication, Deterministic Scoring, Activity History & Analytics
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INACTIVE
+  INVITED
+}
+
+enum LeadStatus {
+  FRESH
+  UNTOUCHED
+  CONTACTED
+  INTERESTED
+  QUALIFIED
+  CONVERTED
+  LOST
+  REVIVED
+}
+
+model Tenant {
+  id                 String           @id @default(uuid())
+  name               String           @db.VarChar(255)
+  slug               String           @unique @db.VarChar(100)
+  subdomain          String?          @unique @db.VarChar(100)
+  status             TenantStatus     @default(ACTIVE)
+  subscriptionTier   String           @default("ENTERPRISE") @db.VarChar(50)
+  telephonyBalance   Decimal          @default(0.0000) @db.Decimal(12, 4)
+  whatsappBalance    Decimal          @default(0.0000) @db.Decimal(12, 4)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  // Relationships
+  memberships        TenantMembership[]
+  roles              Role[]
+  auditLogs          AuditLog[]
+  leads              Lead[]
+  leadSources        LeadSource[]
+  leadActivities     LeadActivity[]
+  organizations      Organization[]
+  contacts           Contact[]
+  organizationActivities OrganizationActivity[]
+  contactActivities  ContactActivity[]
+  pipelines          Pipeline[]
+  pipelineStages     PipelineStage[]
+  deals              Deal[]
+  dealStageHistories DealStageHistory[]
+  entityJourneyEvents EntityJourneyEvent[]
+  tasks              Task[]
+  followUps          FollowUp[]
+  appointments       Appointment[]
+  fieldVisits        FieldVisit[]
+  reminderJobs       ReminderJob[]
+
+  // Sprint 6: Commercial Finance
+  products           Product[]
+  warehouses         Warehouse[]
+  warehouseStocks    WarehouseStock[]
+  stockMovements     StockMovement[]
+  orders             Order[]
+  orderLineItems     OrderLineItem[]
+  quotations         Quotation[]
+  quotationLineItems QuotationLineItem[]
+  invoices           Invoice[]
+  invoiceLineItems   InvoiceLineItem[]
+  invoiceSequence    InvoiceSequence?
+  payments           Payment[]
+  wallet             TenantWallet?
+  walletTransactions WalletTransaction[]
+
+  // Sprint 7: Knowledge Base Ingestion
+  knowledgeDocuments KnowledgeDocument[]
+  knowledgeChunks    KnowledgeChunk[]
+  knowledgeIndexJobs KnowledgeIndexJob[]
+
+  // TSK-AI-09: Web Crawler & Sitemap Sources
+  knowledgeWebSources KnowledgeWebSource[]
+  knowledgeCrawlJobs  KnowledgeCrawlJob[]
+  knowledgeCrawledPages KnowledgeCrawledPage[]
+
+  // Sprint 10: WhatsApp Business Cloud API & Shared Inbox
+  whatsappAccounts      WhatsAppAccount[]
+  whatsappPhoneNumbers  WhatsAppPhoneNumber[]
+  whatsappConversations WhatsAppConversation[]
+  whatsappMessages      WhatsAppMessage[]
+  whatsappWebhookEvents WhatsAppWebhookEvent[]
+
+  // Sprint 11: WhatsApp Templates, Campaigns & Flows
+  whatsappTemplates          WhatsAppTemplate[]
+  whatsappCampaigns          WhatsAppCampaign[]
+  whatsappCampaignRecipients WhatsAppCampaignRecipient[]
+  whatsappSuppressions       WhatsAppSuppression[]
+  whatsappFlows              WhatsAppFlow[]
+
+  // Sprint 12: Agent Studio & Custom Tool Registry
+  voiceAgents                VoiceAgent[]
+  customTools                CustomTool[]
+
+  // Sprint 14: Centralized Automation Engine (Milestone 14.1 Configuration & 14.2 Execution)
+  automationWorkflows        AutomationWorkflow[]
+  workflowNodes              WorkflowNode[]
+  workflowConnections        WorkflowConnection[]
+  workflowExecutions         WorkflowExecution[]
+  workflowNodeExecutions     WorkflowNodeExecution[]
+  workflowOutboxEntries      WorkflowOutbox[]
+
+  // Sprint 14 Milestone 14.3: Unified Inbox
+  inboxConversations         InboxConversation[]
+  inboxActivities            InboxActivity[]
+
+  // Phase 3: Secure Credential Vault
+  providerCredentials        ProviderCredential[]
+
+  @@index([status])
+  @@index([slug])
+  @@map("tenants")
+}
+
+model User {
+  id                 String           @id @default(uuid())
+  email              String           @unique @db.VarChar(255)
+  passwordHash       String           @db.VarChar(255)
+  firstName          String           @db.VarChar(100)
+  lastName           String?          @db.VarChar(100)
+  phone              String?          @db.VarChar(30)
+  isActive           Boolean          @default(true)
+  lastLoginAt        DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  // Relationships
+  memberships        TenantMembership[]
+  sessions           RefreshTokenSession[]
+  auditLogs          AuditLog[]
+  assignedLeads      Lead[]                 @relation("AssignedLeads")
+  leadActivities     LeadActivity[]         @relation("ActorActivities")
+  assignedContacts   Contact[]              @relation("AssignedContacts")
+  organizationActivities OrganizationActivity[] @relation("OrgActorActivities")
+  contactActivities  ContactActivity[]       @relation("ContactActorActivities")
+  assignedDeals      Deal[]                 @relation("AssignedDeals")
+  dealStageHistories DealStageHistory[]     @relation("DealStageActor")
+  entityJourneyEvents EntityJourneyEvent[]   @relation("JourneyActor")
+  assignedTasks      Task[]                 @relation("AssignedTasks")
+  createdTasks       Task[]                 @relation("CreatedTasks")
+  assignedFollowUps  FollowUp[]             @relation("AssignedFollowUps")
+  createdFollowUps   FollowUp[]             @relation("CreatedFollowUps")
+  assignedAppointments Appointment[]        @relation("AssignedAppointments")
+  agentVisits        FieldVisit[]           @relation("AgentVisits")
+  stockMovements     StockMovement[]        @relation("StockActor")
+  createdKnowledgeDocuments KnowledgeDocument[]
+  createdKnowledgeWebSources KnowledgeWebSource[]
+  assignedWhatsAppConversations WhatsAppConversation[]
+  assignedInboxConversations InboxConversation[]
+
+  @@index([email])
+  @@index([isActive])
+  @@map("users")
+}
+
+model TenantMembership {
+  id                 String           @id @default(uuid())
+  tenantId           String
+  userId             String
+  status             MembershipStatus @default(ACTIVE)
+  isOwner            Boolean          @default(false)
+  joinedAt           DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  // Relationships
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  membershipRoles    MembershipRole[]
+
+  @@unique([tenantId, userId])
+  @@index([tenantId])
+  @@index([userId])
+  @@index([status])
+  @@map("tenant_memberships")
+}
+
+model Role {
+  id                 String           @id @default(uuid())
+  tenantId           String?          // NULL for system global roles, or tenant-scoped
+  name               String           @db.VarChar(100)
+  description        String?          @db.VarChar(255)
+  isSystem           Boolean          @default(false)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  // Relationships
+  tenant             Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rolePermissions    RolePermission[]
+  membershipRoles    MembershipRole[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([name])
+  @@map("roles")
+}
+
+model Permission {
+  id                 String           @id @default(uuid())
+  code               String           @unique @db.VarChar(100) // e.g. "leads:read", "leads:write", "admin:access"
+  resource           String           @db.VarChar(100)
+  action             String           @db.VarChar(50)
+  description        String?          @db.VarChar(255)
+  createdAt          DateTime         @default(now())
+
+  // Relationships
+  rolePermissions    RolePermission[]
+
+  @@index([code])
+  @@index([resource])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id                 String           @id @default(uuid())
+  roleId             String
+  permissionId       String
+
+  // Relationships
+  role               Role             @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission         Permission       @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model MembershipRole {
+  id                 String           @id @default(uuid())
+  membershipId       String
+  roleId             String
+
+  // Relationships
+  membership         TenantMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  role               Role             @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([membershipId, roleId])
+  @@index([membershipId])
+  @@index([roleId])
+  @@map("membership_roles")
+}
+
+model RefreshTokenSession {
+  id                  String          @id @default(uuid())
+  userId              String
+  tenantId            String?
+  tokenHash           String          @unique @db.VarChar(64) // SHA-256 hash of the refresh token
+  familyId            String          // UUID identifying the token family for rotation & reuse detection
+  isRevoked           Boolean         @default(false)
+  revokedAt           DateTime?
+  expiresAt           DateTime
+  replacedByTokenHash String?         @db.VarChar(64)
+  deviceType          String?         @db.VarChar(50)
+  deviceName          String?         @db.VarChar(100)
+  ipAddress           String?         @db.VarChar(45)
+  userAgent           String?         @db.VarChar(255)
+  createdAt           DateTime        @default(now())
+
+  // Relationships
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([tokenHash])
+  @@index([isRevoked])
+  @@map("refresh_token_sessions")
+}
+
+model AuditLog {
+  id                 String           @id @default(uuid())
+  tenantId           String?
+  userId             String?
+  action             String           @db.VarChar(100)
+  resource           String           @db.VarChar(100)
+  resourceId         String?          @db.VarChar(100)
+  details            String?          @db.Text // Serialized JSON payload
+  ipAddress          String?          @db.VarChar(45)
+  userAgent          String?          @db.VarChar(255)
+  createdAt          DateTime         @default(now())
+
+  // Relationships
+  tenant             Tenant?          @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  user               User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// =========================================================================
+// SPRINT 2: CRM LEADS ENGINE ENTITIES
+// =========================================================================
+
+model Lead {
+  id                 String           @id @default(uuid())
+  tenantId           String
+  firstName          String           @db.VarChar(100)
+  lastName           String?          @db.VarChar(100)
+  name               String           @db.VarChar(200) // Combined full name for fast searching
+  email              String?          @db.VarChar(255)
+  normalizedEmail    String?          @db.VarChar(255)
+  phone              String?          @db.VarChar(30)
+  normalizedPhone    String?          @db.VarChar(30)
+  companyName        String?          @db.VarChar(255)
+  source             String           @default("Website Direct") @db.VarChar(100)
+  sourceType         String           @default("Inbound") @db.VarChar(50) // Inbound, Outbound, Paid, Referral
+  status             LeadStatus       @default(FRESH)
+  subStatus          String?          @db.VarChar(100)
+  leadScore          Int              @default(50) // Range: 0 to 100
+  scoringBreakdown   String?          @db.Text // Serialized JSON explainability breakdown
+  assignedAgentId    String?
+  reEnquiredCount    Int              @default(0)
+  lastContactedAt    DateTime?
+  metadata           String?          @db.Text // JSON for arbitrary custom fields
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  // Sprint 3: Organization & Contact Associations
+  organizationId     String?
+  contactId          String?
+
+  // Relationships
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignedAgent      User?            @relation("AssignedLeads", fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  organization       Organization?    @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  contact            Contact?         @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  activities         LeadActivity[]
+  deals              Deal[]
+  tasks              Task[]
+  followUps          FollowUp[]
+  appointments       Appointment[]
+  fieldVisits        FieldVisit[]
+  orders             Order[]
+  quotations         Quotation[]
+  invoices           Invoice[]
+  whatsappConversations      WhatsAppConversation[]
+  whatsappCampaignRecipients WhatsAppCampaignRecipient[]
+  inboxConversations         InboxConversation[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, normalizedPhone])
+  @@index([tenantId, normalizedEmail])
+  @@index([tenantId, leadScore])
+  @@index([tenantId, createdAt])
+  @@index([assignedAgentId])
+  @@index([tenantId, organizationId])
+  @@index([tenantId, contactId])
+  @@map("leads")
+}
+
+model LeadSource {
+  id                 String           @id @default(uuid())
+  tenantId           String
+  name               String           @db.VarChar(100) // e.g. "Google Ads Q4", "Meta Campaign"
+  channel            String           @db.VarChar(50)  // "Google", "Meta", "Direct", "Referral"
+  utmSource          String?          @db.VarChar(100)
+  utmMedium          String?          @db.VarChar(100)
+  utmCampaign        String?          @db.VarChar(150)
+  isActive           Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  // Relationships
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, name])
+  @@index([tenantId, channel])
+  @@map("lead_sources")
+}
+
+model LeadActivity {
+  id                 String           @id @default(uuid())
+  tenantId           String
+  leadId             String
+  actorId            String?
+  actorName          String?          @db.VarChar(150)
+  eventType          String           @db.VarChar(100) // e.g. "LEAD_CREATED", "STATUS_CHANGED", "LEAD_RE_ENQUIRED"
+  description        String           @db.Text
+  metadata           String?          @db.Text // Serialized JSON metadata
+  createdAt          DateTime         @default(now())
+
+  // Relationships
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lead               Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor              User?            @relation("ActorActivities", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, leadId])
+  @@index([leadId, createdAt])
+  @@index([eventType])
+  @@map("lead_activities")
+}
+
+// =========================================================================
+// SPRINT 3: CRM ORGANIZATIONS/ACCOUNTS 360 & CONTACTS
+// =========================================================================
+
+model Organization {
+  id                 String                 @id @default(uuid())
+  tenantId           String
+  name               String                 @db.VarChar(255)
+  email              String?                @db.VarChar(255)
+  normalizedEmail    String?                @db.VarChar(255)
+  phone              String?                @db.VarChar(50)
+  normalizedPhone    String?                @db.VarChar(50)
+  industry           String?                @db.VarChar(100)
+  category           String?                @db.VarChar(100)
+  status             String                 @default("Active") @db.VarChar(50)
+  subStatus          String?                @db.VarChar(100)
+  accountOwner       String?                @db.VarChar(150)
+  employeeCount      String?                @db.VarChar(50)
+  hqAddress          String?                @db.Text
+  city               String?                @db.VarChar(100)
+  state              String?                @db.VarChar(100)
+  country            String?                @default("India") @db.VarChar(100)
+  taxNumber          String?                @db.VarChar(100)
+  gstin              String?                @db.VarChar(50)
+  website            String?                @db.VarChar(255)
+  linkedin           String?                @db.VarChar(255)
+  instagram          String?                @db.VarChar(255)
+  facebook           String?                @db.VarChar(255)
+  fax                String?                @db.VarChar(50)
+  totalRevenue       Decimal                @default(0.00) @db.Decimal(14, 2)
+  onboardedOn        DateTime               @default(now())
+  metadata           String?                @db.Text
+  deletedAt          DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  // Relationships
+  tenant             Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contacts           Contact[]
+  leads              Lead[]
+  deals              Deal[]
+  activities         OrganizationActivity[]
+  tasks              Task[]
+  followUps          FollowUp[]
+  appointments       Appointment[]
+  fieldVisits        FieldVisit[]
+  orders             Order[]
+  quotations         Quotation[]
+  invoices           Invoice[]
+
+  @@index([tenantId, name])
+  @@index([tenantId, status])
+  @@index([tenantId, industry])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, deletedAt])
+  @@map("organizations")
+}
+
+model Contact {
+  id                 String            @id @default(uuid())
+  tenantId           String
+  organizationId     String?
+  firstName          String            @db.VarChar(100)
+  lastName           String?           @db.VarChar(100)
+  name               String            @db.VarChar(200)
+  email              String?           @db.VarChar(255)
+  normalizedEmail    String?           @db.VarChar(255)
+  phone              String?           @db.VarChar(50)
+  normalizedPhone    String?           @db.VarChar(50)
+  businessEmail      String?           @db.VarChar(255)
+  accountName        String?           @db.VarChar(255)
+  role               String?           @db.VarChar(100)
+  department         String?           @db.VarChar(100)
+  status             String            @default("New") @db.VarChar(50)
+  subStatus          String?           @db.VarChar(100)
+  assignee           String?           @db.VarChar(150)
+  assignedUserId     String?
+  address            String?           @db.Text
+  city               String?           @db.VarChar(100)
+  state              String?           @db.VarChar(100)
+  country            String?           @default("India") @db.VarChar(100)
+  notes              String?           @db.Text
+  significantDate    DateTime?
+  website            String?           @db.VarChar(255)
+  relatedPerson      String?           @db.VarChar(150)
+  type               String?           @db.VarChar(50)
+  emails             String?           @db.Text // Serialized JSON array
+  phones             String?           @db.Text // Serialized JSON array
+  nextFollowUp       DateTime?
+  dealsCount         Int               @default(0)
+  totalDealValue     Decimal           @default(0.00) @db.Decimal(14, 2)
+  metadata           String?           @db.Text
+  deletedAt          DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  // Relationships
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization       Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  assignedUser       User?             @relation("AssignedContacts", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  activities         ContactActivity[]
+  leads              Lead[]
+  deals              Deal[]
+  tasks              Task[]
+  followUps          FollowUp[]
+  appointments       Appointment[]
+  fieldVisits        FieldVisit[]
+  orders             Order[]
+  quotations         Quotation[]
+  invoices           Invoice[]
+  whatsappConversations      WhatsAppConversation[]
+  whatsappCampaignRecipients WhatsAppCampaignRecipient[]
+  inboxConversations         InboxConversation[]
+
+  @@index([tenantId, organizationId])
+  @@index([tenantId, normalizedPhone])
+  @@index([tenantId, normalizedEmail])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, deletedAt])
+  @@map("contacts")
+}
+
+model OrganizationActivity {
+  id                 String       @id @default(uuid())
+  tenantId           String
+  organizationId     String
+  actorId            String?
+  actorName          String?      @db.VarChar(150)
+  eventType          String       @db.VarChar(100)
+  description        String       @db.Text
+  metadata           String?      @db.Text
+  createdAt          DateTime     @default(now())
+
+  // Relationships
+  tenant             Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor              User?        @relation("OrgActorActivities", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, organizationId])
+  @@index([organizationId, createdAt])
+  @@index([eventType])
+  @@map("organization_activities")
+}
+
+model ContactActivity {
+  id                 String       @id @default(uuid())
+  tenantId           String
+  contactId          String
+  actorId            String?
+  actorName          String?      @db.VarChar(150)
+  eventType          String       @db.VarChar(100)
+  description        String       @db.Text
+  metadata           String?      @db.Text
+  createdAt          DateTime     @default(now())
+
+  // Relationships
+  tenant             Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contact            Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  actor              User?        @relation("ContactActorActivities", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, contactId])
+  @@index([contactId, createdAt])
+  @@index([eventType])
+  @@map("contact_activities")
+}
+
+// =========================================================================
+// SPRINT 4: SALES PIPELINES, STAGES, DEALS & ENTITY JOURNEY
+// =========================================================================
+
+model Pipeline {
+  id                 String           @id @default(uuid())
+  tenantId           String
+  name               String           @db.VarChar(150)
+  description        String?          @db.VarChar(255)
+  isDefault          Boolean          @default(false)
+  isActive           Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  // Relationships
+  tenant             Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stages             PipelineStage[]
+  deals              Deal[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isDefault])
+  @@map("pipelines")
+}
+
+model PipelineStage {
+  id                 String             @id @default(uuid())
+  tenantId           String
+  pipelineId         String
+  name               String             @db.VarChar(100)
+  code               String             @db.VarChar(100)
+  order              Int                @default(0)
+  probability        Int                @default(50)
+  isWon              Boolean            @default(false)
+  isLost             Boolean            @default(false)
+  color              String?            @db.VarChar(50)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  // Relationships
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pipeline           Pipeline           @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  deals              Deal[]
+  historyFrom        DealStageHistory[] @relation("FromStage")
+  historyTo          DealStageHistory[] @relation("ToStage")
+
+  @@unique([pipelineId, name])
+  @@index([tenantId, pipelineId, order])
+  @@map("pipeline_stages")
+}
+
+model Deal {
+  id                 String             @id @default(uuid())
+  tenantId           String
+  pipelineId         String
+  stageId            String
+  leadId             String?
+  contactId          String?
+  organizationId     String?
+  assignedUserId     String?
+  title              String             @db.VarChar(255)
+  companyName        String             @db.VarChar(255)
+  leadName           String             @db.VarChar(200)
+  amount             Decimal            @default(0.00) @db.Decimal(14, 2)
+  currency           String             @default("$") @db.VarChar(10)
+  probability        Int                @default(50)
+  weightedAmount     Decimal            @default(0.00) @db.Decimal(14, 2)
+  closeDate          DateTime?
+  priority           String             @default("Normal") @db.VarChar(50)
+  ownerName          String?            @db.VarChar(150)
+  wonReason          String?            @db.Text
+  lostReason         String?            @db.Text
+  version            Int                @default(1)
+  notes              String?            @db.Text
+  deletedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  // Relationships
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  pipeline           Pipeline           @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  stage              PipelineStage      @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  lead               Lead?              @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact            Contact?           @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  organization       Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  assignedUser       User?              @relation("AssignedDeals", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  stageHistory       DealStageHistory[]
+  tasks              Task[]
+  followUps          FollowUp[]
+  appointments       Appointment[]
+  fieldVisits        FieldVisit[]
+  orders             Order[]
+  quotations         Quotation[]
+  invoices           Invoice[]
+
+  @@index([tenantId, pipelineId, stageId])
+  @@index([tenantId, leadId])
+  @@index([tenantId, contactId])
+  @@index([tenantId, organizationId])
+  @@index([tenantId, priority])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, deletedAt])
+  @@map("deals")
+}
+
+model DealStageHistory {
+  id                 String             @id @default(uuid())
+  tenantId           String
+  dealId             String
+  fromStageId        String?
+  toStageId          String
+  fromStageName      String?            @db.VarChar(100)
+  toStageName        String             @db.VarChar(100)
+  actorId            String?
+  actorName          String?            @db.VarChar(150)
+  reason             String?            @db.Text
+  createdAt          DateTime           @default(now())
+
+  // Relationships
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  deal               Deal               @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  fromStage          PipelineStage?     @relation("FromStage", fields: [fromStageId], references: [id], onDelete: SetNull)
+  toStage            PipelineStage      @relation("ToStage", fields: [toStageId], references: [id], onDelete: Restrict)
+  actor              User?              @relation("DealStageActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, dealId, createdAt])
+  @@index([dealId, createdAt])
+  @@map("deal_stage_history")
+}
+
+model EntityJourneyEvent {
+  id                 String             @id @default(uuid())
+  tenantId           String
+  entityType         String             @db.VarChar(50)
+  entityId           String             @db.VarChar(36)
+  eventType          String             @db.VarChar(100)
+  previousState      String?            @db.VarChar(100)
+  newState           String?            @db.VarChar(100)
+  actorId            String?
+  actorName          String?            @db.VarChar(150)
+  description        String             @db.Text
+  idempotencyKey     String?            @db.VarChar(128)
+  payloadHash        String?            @db.VarChar(64)
+  metadata           String?            @db.Text
+  createdAt          DateTime           @default(now())
+
+  // Relationships
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  actor              User?              @relation("JourneyActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, entityType, entityId, idempotencyKey])
+  @@index([tenantId, entityType, entityId, createdAt])
+  @@index([entityId, createdAt])
+  @@index([eventType])
+  @@map("entity_journey_events")
+}
+
+// =========================================================================
+// SPRINT 5: CRM OPERATIONS (TASKS, FOLLOW-UPS, APPOINTMENTS, FIELD VISITS)
+// =========================================================================
+
+enum TaskPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum TaskStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+enum FollowUpType {
+  CALL
+  EMAIL
+  MEETING
+  WALKIN
+}
+
+enum FollowUpStatus {
+  PLANNED
+  RESCHEDULED
+  PENDING
+  MISSED
+  DONE
+  CANCELLED
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum ReminderChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum ReminderJobStatus {
+  PENDING
+  CLAIMED
+  SENT
+  FAILED
+  CANCELLED
+}
+
+model Task {
+  id                 String          @id @default(uuid())
+  tenantId           String
+  taskNumber         String          @db.VarChar(50)
+  title              String          @db.VarChar(255)
+  description        String?         @db.Text
+  priority           TaskPriority    @default(MEDIUM)
+  status             TaskStatus      @default(NOT_STARTED)
+  dueDate            DateTime
+  completedAt        DateTime?
+  completedReason    String?         @db.Text
+  assignedUserId     String?
+  assignedToName     String?         @db.VarChar(150)
+  createdById        String?
+  createdByName      String?         @db.VarChar(150)
+  linkedRecordType   String?         @db.VarChar(50) // "lead", "contact", "organization", "deal"
+  linkedRecordId     String?         @db.VarChar(36)
+  leadId             String?
+  contactId          String?
+  organizationId     String?
+  dealId             String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  // Relationships
+  tenant             Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignedUser       User?           @relation("AssignedTasks", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  createdByUser      User?           @relation("CreatedTasks", fields: [createdById], references: [id], onDelete: SetNull)
+  lead               Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact            Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  organization       Organization?   @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  deal               Deal?           @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  reminderJobs       ReminderJob[]
+
+  @@index([tenantId, status, dueDate])
+  @@index([tenantId, assignedUserId])
+  @@index([tenantId, leadId])
+  @@index([tenantId, contactId])
+  @@index([tenantId, organizationId])
+  @@index([tenantId, dealId])
+  @@index([tenantId, createdAt])
+  @@map("tasks")
+}
+
+model FollowUp {
+  id                 String          @id @default(uuid())
+  tenantId           String
+  title              String          @db.VarChar(255)
+  type               FollowUpType    @default(CALL)
+  status             FollowUpStatus  @default(PLANNED)
+  scheduledAt        DateTime
+  notes              String?         @db.Text
+  rescheduledReason  String?         @db.Text
+  doneReason         String?         @db.Text
+  cancelledReason    String?         @db.Text
+  assignedUserId     String?
+  assignedToName     String?         @db.VarChar(150)
+  createdById        String?
+  createdByName      String?         @db.VarChar(150)
+  linkedRecordType   String?         @db.VarChar(50)
+  linkedRecordId     String?         @db.VarChar(36)
+  leadId             String?
+  contactId          String?
+  organizationId     String?
+  dealId             String?
+  completedAt        DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  // Relationships
+  tenant             Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignedUser       User?           @relation("AssignedFollowUps", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  createdByUser      User?           @relation("CreatedFollowUps", fields: [createdById], references: [id], onDelete: SetNull)
+  lead               Lead?           @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact            Contact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  organization       Organization?   @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  deal               Deal?           @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  reminderJobs       ReminderJob[]
+
+  @@index([tenantId, status, scheduledAt])
+  @@index([tenantId, assignedUserId])
+  @@index([tenantId, leadId])
+  @@index([tenantId, contactId])
+  @@index([tenantId, organizationId])
+  @@index([tenantId, dealId])
+  @@index([tenantId, createdAt])
+  @@map("followups")
+}
+
+model Appointment {
+  id                 String            @id @default(uuid())
+  tenantId           String
+  serviceId          String?           @db.VarChar(100)
+  assignedUserId     String?
+  assignedToName     String?           @db.VarChar(150)
+  contactName        String            @db.VarChar(200)
+  contactPhone       String?           @db.VarChar(50)
+  contactEmail       String?           @db.VarChar(255)
+  scheduledDate      DateTime          @db.Date
+  startTime          String            @db.VarChar(20)
+  endTime            String?           @db.VarChar(20)
+  durationMinutes    Int               @default(30)
+  location           String?           @db.VarChar(255)
+  status             AppointmentStatus @default(SCHEDULED)
+  notes              String?           @db.Text
+  linkedRecordType   String?           @db.VarChar(50)
+  linkedRecordId     String?           @db.VarChar(36)
+  leadId             String?
+  contactId          String?
+  organizationId     String?
+  dealId             String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  // Relationships
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignedUser       User?             @relation("AssignedAppointments", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  lead               Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact            Contact?          @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  organization       Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  deal               Deal?             @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  reminderJobs       ReminderJob[]
+
+  @@index([tenantId, status, scheduledDate])
+  @@index([tenantId, assignedUserId])
+  @@index([tenantId, leadId])
+  @@index([tenantId, contactId])
+  @@index([tenantId, createdAt])
+  @@map("appointments")
+}
+
+model FieldVisit {
+  id                 String       @id @default(uuid())
+  tenantId           String
+  agentUserId        String
+  agentName          String?      @db.VarChar(150)
+  siteName           String       @db.VarChar(255)
+  address            String?      @db.Text
+  targetLat          Float
+  targetLng          Float
+  checkInLat         Float
+  checkInLng         Float
+  distanceMeters     Float
+  isVerified         Boolean      @default(true) // distance <= 200m
+  status             String       @default("COMPLETED") @db.VarChar(50) // "CHECKED_IN", "COMPLETED", "REJECTED"
+  checkInTime        DateTime     @default(now())
+  checkOutTime       DateTime?
+  notes              String?      @db.Text
+  linkedRecordType   String?      @db.VarChar(50)
+  linkedRecordId     String?      @db.VarChar(36)
+  leadId             String?
+  contactId          String?
+  organizationId     String?
+  dealId             String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  // Relationships
+  tenant             Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentUser          User          @relation("AgentVisits", fields: [agentUserId], references: [id], onDelete: Cascade)
+  lead               Lead?         @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact            Contact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  organization       Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  deal               Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, agentUserId, checkInTime])
+  @@index([tenantId, isVerified])
+  @@index([tenantId, leadId])
+  @@index([tenantId, contactId])
+  @@index([tenantId, createdAt])
+  @@map("field_visits")
+}
+
+model ReminderJob {
+  id                 String            @id @default(uuid())
+  tenantId           String
+  taskId             String?
+  followUpId         String?
+  appointmentId      String?
+  channel            ReminderChannel   @default(IN_APP)
+  status             ReminderJobStatus @default(PENDING)
+  scheduledFor       DateTime
+  recipientId        String?           @db.VarChar(36)
+  payload            String?           @db.Text
+  claimedAt          DateTime?
+  claimedBy          String?           @db.VarChar(100)
+  retryCount         Int               @default(0)
+  maxRetries         Int               @default(3)
+  lastError          String?           @db.Text
+  sentAt             DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  // Relationships
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  task               Task?             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  followUp           FollowUp?         @relation(fields: [followUpId], references: [id], onDelete: Cascade)
+  appointment        Appointment?      @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, scheduledFor])
+  @@index([status, scheduledFor])
+  @@index([taskId])
+  @@index([followUpId])
+  @@map("reminder_jobs")
+}
+
+// =========================================================================
+// SPRINT 6: COMMERCIAL FINANCE (PRODUCTS, WAREHOUSES, INVENTORY, ORDERS,
+// QUOTATIONS, GST INVOICES, PAYMENTS & WALLET/CREDIT BILLING)
+// =========================================================================
+
+model Product {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  name               String               @db.VarChar(255)
+  sku                String               @db.VarChar(100)
+  category           String               @default("General") @db.VarChar(100)
+  unit               String               @default("Piece") @db.VarChar(50)
+  price              Decimal              @default(0.00) @db.Decimal(14, 2)
+  currency           String               @default("INR") @db.VarChar(10)
+  hsnSacCode         String?              @db.VarChar(50)
+  gstRate            Decimal              @default(18.00) @db.Decimal(5, 2)
+  isDigital          Boolean              @default(false)
+  inventoryTracked   Boolean              @default(true)
+  stockQuantity      Int                  @default(0)
+  description        String?              @db.Text
+  isActive           Boolean              @default(true)
+  deletedAt          DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  warehouseStocks    WarehouseStock[]
+  stockMovements     StockMovement[]
+  quotationLineItems QuotationLineItem[]
+  invoiceLineItems   InvoiceLineItem[]
+  orderLineItems     OrderLineItem[]
+
+  @@unique([tenantId, sku])
+  @@index([tenantId, category])
+  @@index([tenantId, isActive])
+  @@index([tenantId, deletedAt])
+  @@map("products")
+}
+
+model Warehouse {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  name               String               @db.VarChar(100)
+  code               String               @db.VarChar(50)
+  address            String?              @db.Text
+  city               String?              @db.VarChar(100)
+  state              String?              @db.VarChar(100)
+  country            String               @default("India") @db.VarChar(100)
+  isDefault          Boolean              @default(false)
+  isActive           Boolean              @default(true)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  stocks             WarehouseStock[]
+  stockMovements     StockMovement[]
+  orderLineItems     OrderLineItem[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive])
+  @@map("warehouses")
+}
+
+model WarehouseStock {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  warehouseId        String
+  productId          String
+  quantity           Int                  @default(0)
+  reservedQuantity   Int                  @default(0)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  warehouse          Warehouse            @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([warehouseId, productId])
+  @@index([tenantId, warehouseId])
+  @@index([tenantId, productId])
+  @@map("warehouse_stocks")
+}
+
+model StockMovement {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  warehouseId        String
+  productId          String
+  movementType       String               @db.VarChar(50) // INWARD, OUTWARD, ADJUSTMENT, TRANSFER, RETURN, RESERVATION
+  quantityDelta      Int
+  balanceAfter       Int
+  reason             String               @db.VarChar(255)
+  referenceType      String?              @db.VarChar(50)
+  referenceId        String?              @db.VarChar(100)
+  idempotencyKey     String?              @unique @db.VarChar(100)
+  actorId            String?              @db.VarChar(36)
+  actorName          String?              @db.VarChar(150)
+  createdAt          DateTime             @default(now())
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  warehouse          Warehouse            @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  actor              User?                @relation("StockActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, warehouseId, productId])
+  @@index([tenantId, movementType])
+  @@index([tenantId, createdAt])
+  @@map("stock_movements")
+}
+
+model Order {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  orderNumber        String               @db.VarChar(50)
+  customerName       String               @db.VarChar(200)
+  customerPhone      String?              @db.VarChar(50)
+  customerEmail      String?              @db.VarChar(255)
+  customerCity       String?              @db.VarChar(100)
+  itemsSummary       String               @db.Text
+  itemCount          Int                  @default(1)
+  totalAmount        Decimal              @default(0.00) @db.Decimal(14, 2)
+  currency           String               @default("INR") @db.VarChar(10)
+  status             String               @default("Processing") @db.VarChar(50) // Processing, Shipped, Delivered, Returned, Cancelled
+  carrier            String?              @db.VarChar(100)
+  trackingNumber     String?              @db.VarChar(100)
+  deliveryAddress    String?              @db.Text
+  deliveryMode       String?              @db.VarChar(30)
+  idempotencyKey     String?              @db.VarChar(100)
+  orderDate          DateTime             @default(now())
+  leadId             String?
+  contactId          String?
+  organizationId     String?
+  dealId             String?
+  invoiceId          String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lead               Lead?                @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact            Contact?             @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  organization       Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  deal               Deal?                @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  invoice            Invoice?             @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  lineItems          OrderLineItem[]
+
+  @@unique([tenantId, orderNumber])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@map("orders")
+}
+
+model OrderLineItem {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  orderId            String
+  productId          String
+  warehouseId        String?
+  description        String               @db.VarChar(255)
+  quantity           Int
+  unit               String?              @db.VarChar(50)
+  unitPrice          Decimal              @default(0.00) @db.Decimal(14, 2)
+  total              Decimal              @default(0.00) @db.Decimal(14, 2)
+  createdAt          DateTime             @default(now())
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order              Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouse          Warehouse?           @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, orderId])
+  @@index([tenantId, productId])
+  @@map("order_line_items")
+}
+
+model Quotation {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  quotationNumber    String               @db.VarChar(50)
+  status             String               @default("Draft") @db.VarChar(50) // Draft, Sent, Negotiating, Accepted, Rejected, Expired
+  customerName       String               @db.VarChar(200)
+  customerEmail      String?              @db.VarChar(255)
+  customerPhone      String?              @db.VarChar(50)
+  entityType         String               @default("Organization") @db.VarChar(50)
+  entityId           String?              @db.VarChar(36)
+  leadId             String?
+  contactId          String?
+  organizationId     String?
+  dealId             String?
+  currency           String               @default("INR") @db.VarChar(10)
+  subtotal           Decimal              @default(0.00) @db.Decimal(14, 2)
+  taxTotal           Decimal              @default(0.00) @db.Decimal(14, 2)
+  discountTotal      Decimal              @default(0.00) @db.Decimal(14, 2)
+  totalAmount        Decimal              @default(0.00) @db.Decimal(14, 2)
+  issueDate          DateTime             @default(now())
+  validUntil         DateTime
+  notes              String?              @db.Text
+  convertedInvoiceId String?              @unique
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lead               Lead?                @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact            Contact?             @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  organization       Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  deal               Deal?                @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  lineItems          QuotationLineItem[]
+
+  @@unique([tenantId, quotationNumber])
+  @@index([tenantId, status])
+  @@index([tenantId, validUntil])
+  @@index([tenantId, createdAt])
+  @@map("quotations")
+}
+
+model QuotationLineItem {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  quotationId        String
+  productId          String?
+  itemDetail         String               @db.VarChar(255)
+  hsnSacCode         String?              @db.VarChar(50)
+  quantity           Decimal              @default(1.00) @db.Decimal(12, 2)
+  rate               Decimal              @default(0.00) @db.Decimal(14, 2)
+  discount           Decimal              @default(0.00) @db.Decimal(5, 2)
+  taxRate            Decimal              @default(18.00) @db.Decimal(5, 2)
+  taxAmount          Decimal              @default(0.00) @db.Decimal(14, 2)
+  amount             Decimal              @default(0.00) @db.Decimal(14, 2)
+  createdAt          DateTime             @default(now())
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quotation          Quotation            @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product            Product?             @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, quotationId])
+  @@map("quotation_line_items")
+}
+
+model Invoice {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  invoiceNumber      String               @db.VarChar(50)
+  status             String               @default("Draft") @db.VarChar(50) // Draft, Sent, Paid, Overdue, Cancelled, Void
+  orderNumber        String?              @db.VarChar(50)
+  quotationId        String?
+  customerName       String               @db.VarChar(200)
+  customerEmail      String?              @db.VarChar(255)
+  customerPhone      String?              @db.VarChar(50)
+  customerGstin      String?              @db.VarChar(50)
+  supplierGstin      String?              @db.VarChar(50)
+  placeOfSupply      String?              @db.VarChar(100)
+  isInterState       Boolean              @default(false)
+  entityType         String               @default("Organization") @db.VarChar(50)
+  entityId           String?              @db.VarChar(36)
+  leadId             String?
+  contactId          String?
+  organizationId     String?
+  dealId             String?
+  dueDate            DateTime
+  currency           String               @default("INR") @db.VarChar(10)
+  subtotal           Decimal              @default(0.00) @db.Decimal(14, 2)
+  cgstTotal          Decimal              @default(0.00) @db.Decimal(14, 2)
+  sgstTotal          Decimal              @default(0.00) @db.Decimal(14, 2)
+  igstTotal          Decimal              @default(0.00) @db.Decimal(14, 2)
+  taxTotal           Decimal              @default(0.00) @db.Decimal(14, 2)
+  discountTotal      Decimal              @default(0.00) @db.Decimal(14, 2)
+  totalAmount        Decimal              @default(0.00) @db.Decimal(14, 2)
+  balanceDue         Decimal              @default(0.00) @db.Decimal(14, 2)
+  notes              String?              @db.Text
+  pdfUrl             String?              @db.VarChar(500)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lead               Lead?                @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact            Contact?             @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  organization       Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  deal               Deal?                @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  lineItems          InvoiceLineItem[]
+  payments           Payment[]
+  orders             Order[]
+
+  @@unique([tenantId, invoiceNumber])
+  @@index([tenantId, status])
+  @@index([tenantId, dueDate])
+  @@index([tenantId, createdAt])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  invoiceId          String
+  productId          String?
+  itemDetail         String               @db.VarChar(255)
+  hsnSacCode         String?              @db.VarChar(50)
+  quantity           Decimal              @default(1.00) @db.Decimal(12, 2)
+  rate               Decimal              @default(0.00) @db.Decimal(14, 2)
+  discount           Decimal              @default(0.00) @db.Decimal(5, 2)
+  taxableValue       Decimal              @default(0.00) @db.Decimal(14, 2)
+  taxRate            Decimal              @default(18.00) @db.Decimal(5, 2)
+  cgstAmount         Decimal              @default(0.00) @db.Decimal(14, 2)
+  sgstAmount         Decimal              @default(0.00) @db.Decimal(14, 2)
+  igstAmount         Decimal              @default(0.00) @db.Decimal(14, 2)
+  amount             Decimal              @default(0.00) @db.Decimal(14, 2)
+  createdAt          DateTime             @default(now())
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice            Invoice              @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product            Product?             @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, invoiceId])
+  @@map("invoice_line_items")
+}
+
+model InvoiceSequence {
+  id                 String               @id @default(uuid())
+  tenantId           String               @unique
+  prefix             String               @default("INV") @db.VarChar(20)
+  currentValue       Int                  @default(0)
+  updatedAt          DateTime             @updatedAt
+
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("invoice_sequences")
+}
+
+model Payment {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  transactionId      String               @db.VarChar(100)
+  orderId            String?              @db.VarChar(100)
+  invoiceId          String?
+  paymentType        String               @default("Full Payment") @db.VarChar(50)
+  totalAmount        Decimal              @default(0.00) @db.Decimal(14, 2)
+  currency           String               @default("INR") @db.VarChar(10)
+  paymentStatus      String               @default("PENDING") @db.VarChar(50) // PENDING, SUCCESS, FAILED, REFUNDED
+  paymentMethod      String               @default("Link") @db.VarChar(50)
+  vendor             String               @default("RAZORPAY") @db.VarChar(50)
+  idempotencyKey     String?              @unique @db.VarChar(100)
+  createdById        String?              @db.VarChar(36)
+  createdByName      String?              @db.VarChar(150)
+  rawPayload         String?              @db.Text
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  // Relationships
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice            Invoice?             @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, paymentStatus])
+  @@index([tenantId, transactionId])
+  @@index([tenantId, invoiceId])
+  @@index([tenantId, createdAt])
+  @@map("payments")
+}
+
+model TenantWallet {
+  id                 String               @id @default(uuid())
+  tenantId           String               @unique
+  availableBalanceInr Decimal             @default(0.00) @db.Decimal(14, 4)
+  currency           String               @default("INR") @db.VarChar(10)
+  updatedAt          DateTime             @updatedAt
+
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  transactions       WalletTransaction[]
+
+  @@map("tenant_wallets")
+}
+
+model WalletTransaction {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  walletId           String
+  type               String               @db.VarChar(50) // TOPUP, USAGE_DEBIT, REFUND, ADJUSTMENT
+  channel            String               @db.VarChar(50) // voice, llm, whatsapp, email, subscription, manual
+  amount             Decimal              @db.Decimal(14, 4)
+  balanceAfter       Decimal              @db.Decimal(14, 4)
+  description        String               @db.Text
+  idempotencyKey     String?              @unique @db.VarChar(100)
+  createdAt          DateTime             @default(now())
+
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  wallet             TenantWallet         @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, type])
+  @@index([tenantId, channel])
+  @@index([tenantId, createdAt])
+  @@map("wallet_transactions")
+}
+
+// =========================================================================
+// SPRINT 7: KNOWLEDGE BASE INGESTION (DOCUMENTS, EXTRACTION & PROVENANCE)
+// =========================================================================
+
+enum DocumentFormat {
+  PDF
+  DOCX
+  CSV
+  TXT
+  MARKDOWN
+}
+
+enum DocumentStatus {
+  UPLOADING
+  PROCESSING
+  EXTRACTED
+  CHUNKING
+  EMBEDDING
+  INDEXED
+  FAILED
+}
+
+enum KnowledgeIndexJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model KnowledgeDocument {
+  id                String         @id @default(uuid())
+  tenantId          String
+  fileName          String         @db.VarChar(255)
+  fileFormat        DocumentFormat
+  category          String         @default("General Knowledge") @db.VarChar(100)
+  fileSizeBytes     Int
+  checksumSha256    String         @db.VarChar(64)
+  storageKey        String         @db.VarChar(512)
+  status            DocumentStatus @default(UPLOADING)
+  stage             String         @default("QUEUED") @db.VarChar(50) // QUEUED, EXTRACTING, CHUNKING, EMBEDDING, COMPLETED, FAILED
+  errorMessage      String?        @db.Text
+  extractedText     String?        @db.Text
+  extractedMetadata Json?          // sections, page boundaries, tables provenance
+  wordCount         Int            @default(0)
+  pageCount         Int            @default(0)
+  createdById       String?        @db.VarChar(36)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  tenant            Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdBy         User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  chunks            KnowledgeChunk[]
+  indexJob          KnowledgeIndexJob?
+  crawledPages      KnowledgeCrawledPage[]
+  faqs              Faq[]
+
+  @@unique([tenantId, checksumSha256])
+  @@index([tenantId, status])
+  @@index([tenantId, fileFormat])
+  @@index([tenantId, category])
+  @@index([tenantId, createdAt])
+  @@map("knowledge_documents")
+}
+
+model KnowledgeChunk {
+  id         String                  @id @default(uuid())
+  tenantId   String
+  documentId String
+  chunkIndex Int
+  content    String                  @db.Text
+  tokenCount Int                     @default(0)
+  charCount  Int                     @default(0)
+  heading    String?                 @db.VarChar(255)
+  pageNumber Int?
+  metadata   Json?
+  embedding  Unsupported("vector(768)")?
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+
+  tenant     Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  document   KnowledgeDocument       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, documentId])
+  @@index([tenantId, chunkIndex])
+  @@map("knowledge_chunks")
+}
+
+model KnowledgeIndexJob {
+  id             String                  @id @default(uuid())
+  tenantId       String
+  documentId     String                  @unique
+  status         KnowledgeIndexJobStatus @default(PENDING)
+  attemptCount   Int                     @default(0)
+  maxAttempts    Int                     @default(5)
+  availableAt    DateTime                @default(now())
+  leaseToken     String?
+  leaseExpiresAt DateTime?
+  chunkOptions   Json?
+  lastError      String?                 @db.Text
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  tenant         Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  document       KnowledgeDocument       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([status, availableAt])
+  @@index([status, leaseExpiresAt])
+  @@map("knowledge_index_jobs")
+}
+
+// =========================================================================
+// TSK-AI-09: WEB URL CRAWLER & SITEMAP RE-INDEXING MODELS
+// =========================================================================
+
+enum WebSourceStatus {
+  PENDING
+  CRAWLING
+  COMPLETED
+  PARTIAL_FAILED
+  FAILED
+}
+
+enum CrawlJobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  PARTIAL_FAILED
+  FAILED
+}
+
+enum CrawledPageStatus {
+  DISCOVERED
+  FETCHED
+  EXTRACTED
+  INDEXED
+  UNCHANGED
+  FAILED
+}
+
+model KnowledgeWebSource {
+  id              String          @id @default(uuid())
+  tenantId        String
+  url             String          @db.VarChar(1024)
+  normalizedUrl   String          @db.VarChar(1024)
+  rootDomain      String          @db.VarChar(255)
+  isSitemap       Boolean         @default(false)
+  crawlDepth      Int             @default(1)
+  category        String          @default("Web Knowledge") @db.VarChar(100)
+  status          WebSourceStatus @default(PENDING)
+  pagesDiscovered Int             @default(0)
+  pagesIndexed    Int             @default(0)
+  lastCrawledAt   DateTime?
+  lastError       String?         @db.Text
+  createdById     String?         @db.VarChar(36)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  tenant          Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdBy       User?                  @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  crawlJobs       KnowledgeCrawlJob[]
+  crawledPages    KnowledgeCrawledPage[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, rootDomain])
+  @@map("knowledge_web_sources")
+}
+
+model KnowledgeCrawlJob {
+  id             String         @id @default(uuid())
+  tenantId       String
+  sourceId       String
+  status         CrawlJobStatus @default(PENDING)
+  attemptCount   Int            @default(0)
+  maxAttempts    Int            @default(3)
+  availableAt    DateTime       @default(now())
+  leaseToken     String?
+  leaseExpiresAt DateTime?
+  pagesTotal     Int            @default(0)
+  pagesProcessed Int            @default(0)
+  pagesFailed    Int            @default(0)
+  lastError      String?        @db.Text
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  source         KnowledgeWebSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([status, availableAt])
+  @@index([tenantId, sourceId])
+  @@map("knowledge_crawl_jobs")
+}
+
+model KnowledgeCrawledPage {
+  id             String            @id @default(uuid())
+  tenantId       String
+  sourceId       String
+  documentId     String?
+  url            String            @db.VarChar(1024)
+  canonicalUrl   String?           @db.VarChar(1024)
+  title          String?           @db.VarChar(512)
+  depth          Int               @default(0)
+  contentHash    String            @db.VarChar(64)
+  status         CrawledPageStatus @default(DISCOVERED)
+  httpStatusCode Int?
+  errorMessage   String?           @db.Text
+  lastFetchedAt  DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  tenant         Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  source         KnowledgeWebSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  document       KnowledgeDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, url])
+  @@index([tenantId, sourceId])
+  @@index([tenantId, contentHash])
+  @@map("knowledge_crawled_pages")
+}
+
+// =========================================================================
+// SPRINT 10: WHATSAPP BUSINESS CLOUD API & SHARED INBOX (TSK-WA-01..19)
+// =========================================================================
+
+enum WabaAccountStatus {
+  PENDING
+  CONNECTED
+  DISCONNECTED
+  RESTRICTED
+}
+
+enum WhatsAppPhoneStatus {
+  PENDING
+  CONNECTED
+  DISCONNECTED
+}
+
+enum WhatsAppChatStatus {
+  OPEN
+  RESOLVED
+  ARCHIVED
+  BLOCKED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum WhatsAppMessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  DOCUMENT
+  AUDIO
+  INTERACTIVE
+  TEMPLATE
+  FLOW
+  LOCATION
+  CONTACTS
+}
+
+enum WhatsAppDeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+model WhatsAppAccount {
+  id                 String            @id @default(uuid())
+  tenantId           String
+  wabaId             String            @db.VarChar(100)
+  businessName       String?           @db.VarChar(255)
+  currency           String            @default("INR") @db.VarChar(10)
+  timezone           String            @default("Asia/Kolkata") @db.VarChar(50)
+  status             WabaAccountStatus @default(PENDING)
+  qualityRating      String            @default("GREEN") @db.VarChar(50)
+  messagingLimitTier String            @default("TIER_1K") @db.VarChar(50)
+  appId              String?           @db.VarChar(100)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  phoneNumbers       WhatsAppPhoneNumber[]
+  conversations      WhatsAppConversation[]
+  webhookEvents      WhatsAppWebhookEvent[]
+
+  @@unique([tenantId, wabaId])
+  @@index([tenantId, status])
+  @@map("whatsapp_accounts")
+}
+
+model WhatsAppPhoneNumber {
+  id                     String              @id @default(uuid())
+  tenantId               String
+  accountId              String
+  phoneNumberId          String              @unique @db.VarChar(100)
+  displayPhoneNumber     String              @db.VarChar(50)
+  normalizedPhone        String              @db.VarChar(50)
+  verifiedName           String?             @db.VarChar(255)
+  codeVerificationStatus String              @default("VERIFIED") @db.VarChar(50)
+  qualityRating          String              @default("GREEN") @db.VarChar(50)
+  isDefault              Boolean             @default(true)
+  status                 WhatsAppPhoneStatus @default(CONNECTED)
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  tenant                 Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  account                WhatsAppAccount     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  conversations          WhatsAppConversation[]
+
+  @@unique([tenantId, normalizedPhone])
+  @@index([tenantId, accountId])
+  @@map("whatsapp_phone_numbers")
+}
+
+model WhatsAppConversation {
+  id                      String             @id @default(uuid())
+  tenantId                String
+  accountId               String
+  phoneNumberId           String
+  customerPhone           String             @db.VarChar(50)
+  normalizedCustomerPhone  String             @db.VarChar(50)
+  customerName            String?            @db.VarChar(200)
+  contactId               String?
+  leadId                  String?
+  assignedUserId          String?
+  unreadCount             Int                @default(0)
+  status                  WhatsAppChatStatus @default(OPEN)
+  lastInboundAt           DateTime?
+  serviceWindowExpiresAt  DateTime?
+  lastMessageText         String?            @db.Text
+  lastMessageTime         DateTime?
+  lastMessageDirection    MessageDirection?
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
+
+  tenant                  Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  account                 WhatsAppAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  phoneNumber             WhatsAppPhoneNumber @relation(fields: [phoneNumberId], references: [phoneNumberId], onDelete: Cascade)
+  contact                 Contact?           @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  lead                    Lead?              @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedUser            User?              @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  messages                WhatsAppMessage[]
+
+  @@unique([tenantId, phoneNumberId, normalizedCustomerPhone])
+  @@index([tenantId, status])
+  @@index([tenantId, assignedUserId])
+  @@index([tenantId, serviceWindowExpiresAt])
+  @@map("whatsapp_conversations")
+}
+
+model WhatsAppMessage {
+  id                String                 @id @default(uuid())
+  tenantId          String
+  conversationId    String
+  providerMessageId String?                @unique @db.VarChar(128)
+  direction         MessageDirection
+  type              WhatsAppMessageType    @default(TEXT)
+  body              String?                @db.Text
+  mediaUrl          String?                @db.VarChar(1024)
+  mediaType         String?                @db.VarChar(100)
+  templateName      String?                @db.VarChar(255)
+  rawPayload        String?                @db.Text
+  status            WhatsAppDeliveryStatus @default(PENDING)
+  errorMessage      String?                @db.Text
+  errorCode         String?                @db.VarChar(50)
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  tenant            Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversation      WhatsAppConversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, conversationId, createdAt])
+  @@index([tenantId, status])
+  @@map("whatsapp_messages")
+}
+
+model WhatsAppWebhookEvent {
+  id                String    @id @default(uuid())
+  tenantId          String?
+  accountId         String?
+  providerMessageId String?   @unique @db.VarChar(128)
+  eventType         String    @db.VarChar(50)
+  payloadSha256     String    @db.VarChar(64)
+  signature         String?   @db.VarChar(128)
+  isVerified        Boolean   @default(false)
+  processed         Boolean   @default(false)
+  error             String?   @db.Text
+  receivedAt        DateTime  @default(now())
+
+  tenant            Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  account           WhatsAppAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([payloadSha256])
+  @@index([tenantId, receivedAt])
+  @@map("whatsapp_webhook_events")
+}
+
+// =========================================================================
+// SPRINT 11: WHATSAPP TEMPLATES, CAMPAIGNS & FLOWS (TSK-WA-04..09, 13..15, 18, 20..21)
+// =========================================================================
+
+enum WhatsAppTemplateCategory {
+  MARKETING
+  UTILITY
+  AUTHENTICATION
+}
+
+enum WhatsAppTemplateStatus {
+  DRAFT
+  PENDING_SUBMISSION
+  META_PENDING
+  META_APPROVED
+  META_REJECTED
+  PAUSED
+  DISABLED
+}
+
+enum WhatsAppCampaignStatus {
+  DRAFT
+  VALIDATING
+  VALIDATED
+  SCHEDULED
+  DISPATCHING
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum WhatsAppRecipientStatus {
+  PENDING_REVIEW
+  VALID
+  DUPLICATE
+  INVALID_PHONE
+  SUPPRESSED_NO_CONSENT
+  OPTED_OUT
+}
+
+model WhatsAppTemplate {
+  id                 String                   @id @default(uuid())
+  tenantId           String
+  name               String                   @db.VarChar(512)
+  category           WhatsAppTemplateCategory @default(MARKETING)
+  language           String                   @default("en_US") @db.VarChar(20)
+  status             WhatsAppTemplateStatus   @default(DRAFT)
+  metaTemplateId     String?                  @db.VarChar(100)
+  headerType         String?                  @db.VarChar(50)
+  headerText         String?                  @db.VarChar(200)
+  bodyText           String                   @db.Text
+  footerText         String?                  @db.VarChar(100)
+  buttonsJson        String?                  @db.Text
+  variableSampleJson String?                  @db.Text
+  rejectionReason    String?                  @db.Text
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  tenant             Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaigns          WhatsAppCampaign[]
+
+  @@unique([tenantId, name, language])
+  @@index([tenantId, status])
+  @@map("whatsapp_templates")
+}
+
+model WhatsAppCampaign {
+  id                   String                   @id @default(uuid())
+  tenantId             String
+  name                 String                   @db.VarChar(255)
+  templateId           String
+  status               WhatsAppCampaignStatus   @default(DRAFT)
+  scheduledAt          DateTime?
+  totalRecipients      Int                      @default(0)
+  validRecipients      Int                      @default(0)
+  duplicateRecipients  Int                      @default(0)
+  invalidRecipients    Int                      @default(0)
+  suppressedRecipients Int                      @default(0)
+  estimatedCostInr     Decimal                  @default(0.0000) @db.Decimal(12, 4)
+  variableMappingJson  String?                  @db.Text
+  createdById          String?                  @db.VarChar(100)
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  tenant               Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  template             WhatsAppTemplate         @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  recipients           WhatsAppCampaignRecipient[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, templateId])
+  @@map("whatsapp_campaigns")
+}
+
+model WhatsAppCampaignRecipient {
+  id                  String                  @id @default(uuid())
+  tenantId            String
+  campaignId          String
+  rawPhone            String                  @db.VarChar(50)
+  normalizedPhone     String?                 @db.VarChar(50)
+  customerName        String?                 @db.VarChar(200)
+  contactId           String?
+  leadId              String?
+  hasMarketingConsent Boolean                 @default(false)
+  consentEvidenceJson String?                 @db.Text
+  status              WhatsAppRecipientStatus @default(PENDING_REVIEW)
+  validationError     String?                 @db.VarChar(255)
+  variablesJson       String?                 @db.Text
+  createdAt           DateTime                @default(now())
+
+  tenant              Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign            WhatsAppCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact             Contact?                @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  lead                Lead?                   @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, campaignId, status])
+  @@index([tenantId, normalizedPhone])
+  @@map("whatsapp_campaign_recipients")
+}
+
+model WhatsAppSuppression {
+  id              String   @id @default(uuid())
+  tenantId        String
+  normalizedPhone String   @db.VarChar(50)
+  reason          String   @default("OPT_OUT") @db.VarChar(50)
+  createdAt       DateTime @default(now())
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, normalizedPhone])
+  @@index([tenantId, reason])
+  @@map("whatsapp_suppressions")
+}
+
+model WhatsAppFlow {
+  id              String   @id @default(uuid())
+  tenantId        String
+  name            String   @db.VarChar(200)
+  status          String   @default("DRAFT") @db.VarChar(50)
+  metaFlowId      String?  @db.VarChar(100)
+  categories      String   @default("LEAD_GENERATION") @db.VarChar(100)
+  flowJson        String   @db.Text
+  screensJson     String?  @db.Text
+  dataApiVersion  String   @default("3.0") @db.VarChar(10)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, name])
+  @@index([tenantId, status])
+  @@map("whatsapp_flows")
+}
+
+// =========================================================================
+// SPRINT 12: AGENT STUDIO & CUSTOM TOOL REGISTRY (TSK-AI-02..04, TSK-AI-10)
+// =========================================================================
+
+enum VoiceAgentStatus {
+  active
+  draft
+  paused
+  archived
+}
+
+model VoiceAgent {
+  id                      String           @id @default(uuid())
+  tenantId                String
+  name                    String           @db.VarChar(255)
+  role                    String           @default("Inbound Support & Triaging") @db.VarChar(255)
+  department              String           @default("Customer Service") @db.VarChar(100)
+  personaTitle            String           @default("Senior Customer Experience Specialist") @db.VarChar(255)
+  provider                String           @default("ElevenLabs") @db.VarChar(50)
+  voiceName               String           @default("Rachel (Calm & Clear)") @db.VarChar(100)
+  voiceId                 String?          @db.VarChar(100)
+  phone                   String?          @db.VarChar(50)
+  status                  VoiceAgentStatus @default(draft)
+  avatarUrl               String?          @db.VarChar(1024)
+  avatarBg                String?          @default("bg-blue-600") @db.VarChar(50)
+  description             String?          @db.Text
+  speakingRate            Float            @default(1.0)
+  stability               Float            @default(0.75)
+  interruptionSensitivity String           @default("balanced") @db.VarChar(50)
+  backgroundAmbience      String           @default("none") @db.VarChar(50)
+  modelProvider           String           @default("gpt-4o") @db.VarChar(50)
+  temperature             Float            @default(0.7)
+  maxTokens               Int              @default(250)
+  systemPrompt            String?          @db.Text
+  greetingMessage         String?          @db.Text
+  fallbackMessage         String?          @db.Text
+  forbiddenWordsJson      String?          @db.Text
+  knowledgeDocsJson       String?          @db.Text
+  boundToolsJson          String?          @db.Text
+  noiseSuppression        String           @default("medium") @db.VarChar(50)
+  silenceTimeoutMs        Int              @default(650)
+  webhookUrl              String?          @db.VarChar(1024)
+  postCallSms             Boolean          @default(false)
+  postCallCrmSync         Boolean          @default(true)
+  callsHandled            Int              @default(0)
+  successRate             Float            @default(0.0)
+  avgLatencyMs            Int              @default(0)
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+
+  tenant                  Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([tenantId, name])
+  @@map("voice_agents")
+}
+
+enum ToolStatus {
+  Active
+  Testing
+  Disabled
+}
+
+model CustomTool {
+  id                 String     @id @default(uuid())
+  tenantId           String
+  name               String     @db.VarChar(64)
+  description        String     @db.Text
+  method             String     @default("POST") @db.VarChar(10)
+  endpoint           String     @db.VarChar(1024)
+  parametersJson     String     @db.Text
+  timeoutMs          Int        @default(5000)
+  status             ToolStatus @default(Active)
+  authRequired       Boolean    @default(true)
+  enabledAgentsCount Int        @default(0)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  tenant             Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, name])
+  @@index([tenantId, status])
+  @@map("custom_tools")
+}
+
+// =========================================================================
+// Sprint 14: Centralized Automation Engine (Milestone 14.1)
+// =========================================================================
+
+model AutomationWorkflow {
+  id           String               @id @default(uuid())
+  tenantId     String
+  name         String               @db.VarChar(255)
+  description  String?              @db.Text
+  triggerType  String               @db.VarChar(100)
+  isActive     Boolean              @default(false)
+  version      Int                  @default(1)
+  bulkWorkflow Boolean              @default(false)
+  deletedAt    DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  tenant       Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  nodes        WorkflowNode[]
+  connections  WorkflowConnection[]
+  executions   WorkflowExecution[]
+
+  @@index([tenantId, isActive])
+  @@index([tenantId, deletedAt])
+  @@index([tenantId, triggerType])
+  @@map("automation_workflows")
+}
+
+model WorkflowNode {
+  id                  String               @id @default(uuid())
+  workflowId          String
+  tenantId            String
+  nodeType            String               @db.VarChar(50)
+  config              Json
+  positionX           Float                @default(0)
+  positionY           Float                @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  workflow            AutomationWorkflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  outgoingConnections WorkflowConnection[] @relation("OutgoingConnections")
+  incomingConnections WorkflowConnection[] @relation("IncomingConnections")
+
+  @@index([workflowId, tenantId])
+  @@index([tenantId])
+  @@map("workflow_nodes")
+}
+
+model WorkflowConnection {
+  id           String             @id @default(uuid())
+  workflowId   String
+  tenantId     String
+  sourceNodeId String
+  targetNodeId String
+  sourceHandle String?            @db.VarChar(50)
+  fromAnchor   String?            @db.VarChar(50)
+  toAnchor     String?            @db.VarChar(50)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  workflow     AutomationWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sourceNode   WorkflowNode       @relation("OutgoingConnections", fields: [sourceNodeId], references: [id], onDelete: Cascade)
+  targetNode   WorkflowNode       @relation("IncomingConnections", fields: [targetNodeId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId, tenantId])
+  @@index([tenantId])
+  @@index([sourceNodeId])
+  @@index([targetNodeId])
+  @@map("workflow_connections")
+}
+
+// =========================================================================
+// Sprint 14 Milestone 14.2: Workflow Execution Engine Models
+// =========================================================================
+
+model WorkflowExecution {
+  id                 String                  @id @default(uuid())
+  tenantId           String
+  workflowId         String
+  workflowVersion    Int
+  workflowSnapshot   Json
+  triggerType        String                  @db.VarChar(100)
+  triggerPayload     Json
+  status             String                  @db.VarChar(50) // QUEUED, RUNNING, WAITING, SUCCEEDED, FAILED, CANCELLED
+  idempotencyKey     String?                 @db.VarChar(255)
+  attemptCount       Int                     @default(0)
+  startedAt          DateTime?
+  finishedAt         DateTime?
+  failureCode        String?                 @db.VarChar(100)
+  failureMessage     String?                 @db.Text
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  // Relationships
+  tenant             Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  workflow           AutomationWorkflow      @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  nodeExecutions     WorkflowNodeExecution[]
+  outboxEntries      WorkflowOutbox[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, workflowId])
+  @@index([tenantId, createdAt])
+  @@index([status, createdAt])
+  @@unique([tenantId, idempotencyKey])
+  @@map("workflow_executions")
+}
+
+model WorkflowNodeExecution {
+  id                 String            @id @default(uuid())
+  executionId        String
+  tenantId           String
+  nodeId             String            @db.VarChar(100)
+  nodeType           String            @db.VarChar(50)
+  status             String            @db.VarChar(50) // PENDING, RUNNING, WAITING, SUCCEEDED, FAILED, SKIPPED
+  attemptCount       Int               @default(0)
+  startedAt          DateTime?
+  finishedAt         DateTime?
+  nextAttemptAt      DateTime?
+  result             Json?
+  failureCode        String?           @db.VarChar(100)
+  failureMessage     String?           @db.Text
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  // Relationships
+  execution          WorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([executionId, nodeId])
+  @@index([tenantId, status])
+  @@index([executionId, status])
+  @@map("workflow_node_executions")
+}
+
+model WorkflowOutbox {
+  id                 String            @id @default(uuid())
+  tenantId           String
+  executionId        String
+  eventType          String            @db.VarChar(100)
+  payload            Json
+  status             String            @db.VarChar(50) @default("PENDING") // PENDING, DISPATCHED, FAILED
+  attempts           Int               @default(0)
+  lastError          String?           @db.Text
+  scheduledAt        DateTime          @default(now())
+  dispatchedAt       DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  // Relationships
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  execution          WorkflowExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([status, scheduledAt])
+  @@index([tenantId, status])
+  @@index([executionId])
+  @@map("workflow_outbox")
+}
+
+// =========================================================================
+// Sprint 14 Milestone 14.3: Unified Inbox Models
+// =========================================================================
+
+model InboxConversation {
+  id                    String            @id @default(uuid())
+  tenantId              String
+  channel               String            @db.VarChar(50) // WHATSAPP, SMS, CALL, EMAIL, WEBCHAT
+  channelConversationId String?           @db.VarChar(255)
+  participantPhone      String?           @db.VarChar(50)
+  participantEmail      String?           @db.VarChar(255)
+  participantName       String?           @db.VarChar(255)
+  contactId             String?
+  leadId                String?
+  assignedUserId        String?
+  status                String            @default("OPEN") @db.VarChar(50) // OPEN, RESOLVED, ARCHIVED, CLOSED
+  isRead                Boolean           @default(true)
+  unreadCount           Int               @default(0)
+  lastActivityAt        DateTime          @default(now())
+  lastMessagePreview    String?           @db.Text
+  lastMessageDirection  String?           @db.VarChar(20) // INBOUND, OUTBOUND, MISSED
+  metadata              Json?
+  deletedAt             DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  tenant                Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  contact               Contact?          @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  lead                  Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedUser          User?             @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  activities            InboxActivity[]
+
+  @@unique([tenantId, channel, channelConversationId])
+  @@index([tenantId, status, lastActivityAt])
+  @@index([tenantId, assignedUserId])
+  @@index([tenantId, contactId])
+  @@index([tenantId, leadId])
+  @@index([tenantId, deletedAt])
+  @@map("inbox_conversations")
+}
+
+model InboxActivity {
+  id                 String            @id @default(uuid())
+  tenantId           String
+  conversationId     String
+  channel            String            @db.VarChar(50) // WHATSAPP, SMS, CALL, EMAIL, WEBCHAT
+  activityType       String            @db.VarChar(50) // MESSAGE, CALL, NOTE, SYSTEM
+  direction          String?           @db.VarChar(20) // INBOUND, OUTBOUND, MISSED
+  senderType         String            @db.VarChar(50) // CUSTOMER, AGENT, SYSTEM, BOT
+  senderId           String?           @db.VarChar(255)
+  body               String?           @db.Text
+  metadata           Json?
+  providerMessageId  String?           @db.VarChar(255)
+  idempotencyKey     String?           @db.VarChar(255)
+  status             String            @default("SENT") @db.VarChar(50) // PENDING, SENT, DELIVERED, READ, FAILED, COMPLETED
+  timestamp          DateTime          @default(now())
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversation       InboxConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, conversationId, timestamp])
+  @@index([tenantId, providerMessageId])
+  @@map("inbox_activities")
+}
+
+// =========================================================================
+// PHASE 3: SECURE CREDENTIAL VAULT (ENVELOPE-ENCRYPTED PROVIDER SECRETS)
+// =========================================================================
+
+model ProviderCredential {
+  id               String    @id @default(uuid())
+  tenantId         String
+  provider         String    @db.VarChar(60)
+  label            String    @db.VarChar(150)
+  encryptedDek     String    @db.Text
+  encryptedPayload String    @db.Text
+  iv               String    @db.VarChar(64)
+  authTag          String    @db.VarChar(64)
+  dekIv            String    @db.VarChar(64)
+  dekAuthTag       String    @db.VarChar(64)
+  keyVersion       Int       @default(1)
+  maskedHint       String    @db.VarChar(100)
+  isActive         Boolean   @default(true)
+  lastValidatedAt  DateTime?
+  lastRotatedAt    DateTime?
+  createdBy        String?   @db.VarChar(100)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenant           Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider, label])
+  @@index([tenantId, provider, isActive])
+  @@map("provider_credentials")
+}
+
+enum FaqStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Faq {
+  id                 String                        @id @default(uuid())
+  tenantId           String
+  agentId            String?                       @db.VarChar(64)
+  documentId         String?
+  question           String                        @db.Text
+  normalizedQuestion String                        @db.Text
+  answer             String                        @db.Text
+  category           String                        @default("General") @db.VarChar(100)
+  language           String                        @default("en") @db.VarChar(20)
+  status             FaqStatus                     @default(DRAFT)
+  confidenceThreshold Float                        @default(0.85)
+  embedding          Unsupported("vector(768)")?
+  version            Int                           @default(1)
+  hitCount           Int                           @default(0)
+  createdById        String?                       @db.VarChar(36)
+  approvedById       String?                       @db.VarChar(36)
+  approvedAt         DateTime?
+  createdAt          DateTime                      @default(now())
+  updatedAt          DateTime                      @updatedAt
+
+  document           KnowledgeDocument?            @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  variants           FaqVariant[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, agentId, status])
+  @@index([tenantId, normalizedQuestion])
+  @@index([tenantId, documentId])
+  @@map("faqs")
+}
+
+model FaqVariant {
+  id                String                        @id @default(uuid())
+  tenantId          String
+  faqId             String
+  variantQuestion   String                        @db.Text
+  normalizedVariant String                        @db.Text
+  language          String                        @default("en") @db.VarChar(20)
+  embedding         Unsupported("vector(768)")?
+  createdAt         DateTime                      @default(now())
+
+  faq               Faq                           @relation(fields: [faqId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, faqId])
+  @@index([tenantId, normalizedVariant])
+  @@map("faq_variants")
+}
+
+model FaqOutbox {
+  id          String    @id @default(uuid())
+  tenantId    String
+  faqId       String
+  eventType   String    @db.VarChar(50) // FAQ_UPDATED, FAQ_DELETED
+  payload     Json?
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([tenantId, processedAt])
+  @@map("faq_outbox")
+}

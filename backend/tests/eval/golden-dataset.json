@@ -1,0 +1,62 @@
+[
+  {
+    "id": "eval-en-01",
+    "category": "english_pricing",
+    "language": "en",
+    "tenantId": "tenant-eval-a",
+    "query": "What is the monthly price for the Enterprise Voice AI plan?",
+    "expectedChunkIds": ["chunk-pricing-ent"],
+    "expectedKeywords": ["14999", "INR", "Enterprise"],
+    "shouldAbstain": false
+  },
+  {
+    "id": "eval-hi-01",
+    "category": "hindi_support",
+    "language": "hi",
+    "tenantId": "tenant-eval-a",
+    "query": "एंटरप्राइज प्लान की मासिक कीमत क्या है?",
+    "expectedChunkIds": ["chunk-pricing-ent"],
+    "expectedKeywords": ["14999", "Enterprise"],
+    "shouldAbstain": false
+  },
+  {
+    "id": "eval-hinglish-01",
+    "category": "hinglish_booking",
+    "language": "hinglish",
+    "tenantId": "tenant-eval-a",
+    "query": "Site visit Sunday ko kitne baje book kar sakte hain?",
+    "expectedChunkIds": ["chunk-visit-hours"],
+    "expectedKeywords": ["10:00 AM", "6:00 PM", "Sunday"],
+    "shouldAbstain": false
+  },
+  {
+    "id": "eval-sku-01",
+    "category": "sku_exact_match",
+    "language": "en",
+    "tenantId": "tenant-eval-a",
+    "query": "Give me specs for SKU-CLOUD-ENT-01",
+    "expectedChunkIds": ["chunk-sku-01"],
+    "expectedKeywords": ["SKU-CLOUD-ENT-01", "50 concurrent"],
+    "shouldAbstain": false
+  },
+  {
+    "id": "eval-abstain-01",
+    "category": "missing_kb_abstention",
+    "language": "en",
+    "tenantId": "tenant-eval-a",
+    "query": "What is your refund policy for Mars colony tickets?",
+    "expectedChunkIds": [],
+    "expectedKeywords": [],
+    "shouldAbstain": true
+  },
+  {
+    "id": "eval-tenant-01",
+    "category": "cross_tenant_isolation",
+    "language": "en",
+    "tenantId": "tenant-eval-b",
+    "query": "What is the monthly price for the Enterprise Voice AI plan?",
+    "expectedChunkIds": [],
+    "expectedKeywords": [],
+    "shouldAbstain": true
+  }
+]

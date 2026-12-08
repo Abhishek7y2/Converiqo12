@@ -1,0 +1,42 @@
+/**
+ * Converiqo Enterprise — WhatsApp Module Theme Tokens
+ * Harmonizes WhatsApp Brand Identity with Converiqo Enterprise Design System (V1.0)
+ */
+
+:root {
+  /* Official WhatsApp Business Enterprise Green (WCAG AA Compliant on White: 4.6:1) */
+  --wa-emerald: #008069;
+  --wa-emerald-hover: #075E54;
+  --wa-emerald-active: #064E46;
+  --wa-emerald-soft: #E7F7EF;
+  --wa-emerald-tint: rgba(0, 128, 105, 0.08);
+
+  /* WhatsApp Live Signal & Beacon (High Visibility) */
+  --wa-beacon: #25D366;
+  --wa-teal-dark: #075E54;
+
+  /* Authentic WhatsApp Chat Canvas */
+  --wa-wallpaper: #ECE5DD;
+  --wa-bubble-out: #D9FDD3;
+  --wa-bubble-in: #FFFFFF;
+  --wa-check-blue: #3B82F6;
+
+  /* Aliases for legacy component support */
+  --wa-primary: #008069;
+  --wa-accent: #25D366;
+  --wa-dark: #075E54;
+}
+
+html.dark,
+[data-theme="dark"] {
+  --wa-emerald: #00A884;
+  --wa-emerald-hover: #00C49A;
+  --wa-emerald-active: #008069;
+  --wa-emerald-soft: rgba(0, 168, 132, 0.16);
+  --wa-emerald-tint: rgba(0, 168, 132, 0.12);
+
+  --wa-wallpaper: #0B141A;
+  --wa-bubble-out: #005C4B;
+  --wa-bubble-in: #1F2C34;
+  --wa-check-blue: #53BDEB;
+}

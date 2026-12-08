@@ -1,0 +1,12 @@
+flowchart LR
+    UP["Upload / Crawler"] --> EXT["Extractors (PDF/DOCX/CSV/TXT + OCR)"]
+    EXT --> CHK["Chunkers (Prose 160 tok / CSV 500 tok)"]
+    CHK --> EMB["GeminiEmbeddingAdapter (768-d, conc=3)"]
+    EMB --> VS["PgVectorStore (HNSW) / Qdrant"]
+    Q["User Query"] --> IG["Input Guardrail (< 1ms)"]
+    IG --> CAG{"Small-KB CAG (<= 4000 tok)?"}
+    CAG -->|"Yes (0.33 ms)"| EV["EvidenceRegistry"]
+    CAG -->|"No"| MEM["MemoryVectorCache (512MB, 1.08ms) + Lexical GIN"]
+    MEM --> RRF["RRF (k=60) + Reranker + ContextAssembly (16.7ms)"]
+    RRF --> EV
+    EV --> LLM["LLM + Output Guardrail"]

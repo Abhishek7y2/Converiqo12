@@ -1,0 +1,305 @@
+/**
+ * CONVERIQO ENTERPRISE DESIGN TOKENS
+ * Governing Document: Converiqo_Enterprise_Design_System_2026-10-24.pdf (Version 1.0)
+ * 
+ * Strict Single Source of Truth for:
+ * - Brand Colors & Semantics
+ * - Light and Dark Surface Hierarchies
+ * - 4px Universal Radius
+ * - 32px Compact Control & Row Heights
+ * - Inter Typography System (Base: 13px / 20px)
+ * - Motion, Elevation, and Spacing Tokens
+ */
+
+:root {
+  /* =========================================================================
+     1. BRAND COLORS (PDF Page 3)
+     ========================================================================= */
+  --brand-navy: #071A3B;          /* Workflow Navy: Dark brand ground & headers */
+  --brand-blue: #137BFF;          /* Converiqo Blue: Signature accent & active indicator */
+  --brand-indigo: #3F4EDB;        /* Adaptive Indigo: AI insights & assistant callouts */
+  --brand-pearl: #F4F8FF;         /* Pearl: Light brand ground & chat widget */
+  --on-brand: #FFFFFF;            /* Text/icons on brand navy / brand indigo */
+  --on-brand-muted: #C9D3E3;      /* Secondary text on brand navy (11.4:1 contrast) */
+
+  /* =========================================================================
+     2. SURFACES & LINES — LIGHT THEME DEFAULTS (PDF Pages 3 & 4)
+     ========================================================================= */
+  --ui-bg: #F3F3F3;               /* Product canvas behind every card (neutral grey) */
+  --ui-shell: #FFFFFF;            /* Top global bar (50px) & module sub-bar (40px) */
+  --ui-surface: #FFFFFF;          /* Cards, data tables, panels, modal dialogs, inputs */
+  --ui-surface-sub: #F3F3F3;      /* Table header row, record section bars, row hover */
+  --ui-neutral-soft: #ECEBEA;     /* Neutral chip fill, disabled control fill */
+  --ui-border: #E5E5E5;           /* Hairline: 1px card border, row dividers, chart grid */
+  --ui-border-strong: #C9C9C9;    /* Secondary buttons, icon buttons, list borders */
+  --ui-input-border: #747474;     /* Input, select, checkbox borders (4.7:1 on white) */
+  --ui-scrim: rgba(29, 45, 62, 0.42); /* Modal and drawer backdrop overlay */
+
+  /* =========================================================================
+     3. TYPOGRAPHIC INKS — LIGHT THEME (PDF Page 4)
+     ========================================================================= */
+  --ui-text: #181818;             /* Primary text, field values, table cells, titles */
+  --ui-text-sub: #444444;         /* Secondary text: field labels, meta lines, table headers */
+  --ui-text-faint: #6B6B6B;       /* Placeholders, disabled text, axis tick labels */
+  --ui-link: #0B5CAB;             /* Inline links, clickable record names in tables */
+  --ui-metric: #0B5C55;           /* Executive KPI metric ink (deep teal, 7.9:1 on white) */
+
+  /* =========================================================================
+     4. ACTION & ACCENT — LIGHT THEME (PDF Page 4)
+     ========================================================================= */
+  --ui-accent: #0B5FD3;           /* Primary action button fill, focus ring, selected tab */
+  --ui-accent-hover: #08439A;     /* Primary button hover, current path step */
+  --ui-accent-active: #062F6E;    /* Primary button pressed state */
+  --ui-accent-soft: #EEF4FF;      /* Selected table row fill, info chip fill */
+  --ui-accent-tint: rgba(11, 95, 211, 0.08); /* Active module-bar tab tint */
+  --ui-on-accent: #FFFFFF;        /* Text on ui-accent, ui-positive, ui-negative fills */
+
+  /* =========================================================================
+     5. SEMANTIC STATUS — LIGHT THEME (PDF Pages 5 & 6)
+     ========================================================================= */
+  --ui-positive: #2E844A;         /* Success fill, positive delta text, active indicator */
+  --ui-positive-soft: #E6F4EA;    /* Success chip and inline notice background */
+  --ui-positive-strong: #1F6E3B;  /* Text on ui-positive-soft (high contrast) */
+  --ui-warning: #8C4B02;          /* Warning text, icon, and chip border */
+  --ui-warning-soft: #FEF1E1;     /* Warning chip and inline notice background */
+  --ui-negative: #BA0517;         /* Destructive CTA, error toast, negative delta */
+  --ui-negative-soft: #FDEDEE;    /* Error chip fill and card error icon disc */
+  --ui-info: #0B5FD3;             /* Info notice icon and chip border */
+  --ui-info-soft: #EEF4FF;        /* Info notice background */
+  --ui-neutral-tag: #444444;      /* Neutral chip text on ui-neutral-soft */
+
+  /* =========================================================================
+     6. DATA VISUALISATION — LIGHT THEME (PDF Pages 5 & 6)
+     ========================================================================= */
+  --viz-1: #137BFF;               /* Series 1: Single-series bars, largest donut slice */
+  --viz-2: #173F76;               /* Series 2: In-progress category */
+  --viz-3: #76DED9;               /* Series 3: Light counterpart */
+  --viz-4: #08A69E;               /* Series 4: Completed / resolved categories */
+  --viz-5: #E2CE7D;               /* Series 5: Minor or Other categories */
+  --viz-6: #3F4EDB;               /* Series 6: Multi-category charts */
+  --viz-7: #E16032;               /* Series 7: Multi-category charts */
+  --viz-8: #FFB75D;               /* Series 8: Multi-category charts */
+  --viz-grid: #E5E5E5;            /* Chart gridlines and axis baselines */
+  --viz-gauge-low: #C23934;       /* Gauge band below target (0-50%) */
+  --viz-gauge-mid: #FFB75D;       /* Gauge band approaching target */
+  --viz-gauge-high: #00716B;      /* Gauge band at or above target */
+  --viz-status-resolved: #22A35A; /* Outcome: Resolved by AI or Agent */
+  --viz-status-handed: #3F4EDB;   /* Outcome: Handed over to human agent */
+  --viz-status-waiting: #E39A0B;  /* Outcome: Waiting on customer */
+  --viz-status-dropped: #EF6146;  /* Outcome: Dropped / abandoned call */
+  --viz-sequential-1: #E3EEFF;
+  --viz-sequential-2: #A9CBFF;
+  --viz-sequential-3: #5FA2FF;
+  --viz-sequential-4: #137BFF;
+  --viz-sequential-5: #0A3F8C;
+
+  /* =========================================================================
+     7. RECORD TYPE CHIPS — LIGHT THEME (PDF Page 6)
+     ========================================================================= */
+  --chip-coral-bg: #FDEBE7;  --chip-coral-fg: #B83A22;  /* Lead */
+  --chip-indigo-bg: #ECEEFC; --chip-indigo-fg: #3340C4; /* Account */
+  --chip-blue-bg: #E8F1FF;   --chip-blue-fg: #0B5FD3;   /* Conversation */
+  --chip-amber-bg: #FDF2DD;  --chip-amber-fg: #9A5B00;  /* Ticket */
+  --chip-violet-bg: #F1EBFE; --chip-violet-fg: #6D3FD8; /* Booking / Demo */
+  --chip-green-bg: #E4F5EA;  --chip-green-fg: #17793F;  /* Task */
+  --chip-teal-bg: #E2F5F2;   --chip-teal-fg: #0A7366;   /* Order / Payment */
+  --chip-slate-bg: #EEF1F5;  --chip-slate-fg: #475569;  /* Campaign / Survey */
+
+  /* =========================================================================
+     8. SPACING SCALE — 4PX GRID (PDF Page 10)
+     ========================================================================= */
+  --space-1: 4px;                 /* Icon-to-label gap, chip internal padding */
+  --space-2: 8px;                 /* Control gap in toolbars and button rows */
+  --space-3: 12px;                /* Compact default: page padding, card padding, grid gap */
+  --space-4: 16px;                /* Card header padding; comfortable card padding */
+  --space-5: 20px;                /* Comfortable card padding */
+  --space-6: 24px;                /* Label-to-control column gap; modal side padding */
+  --space-8: 32px;                /* Section spacing, empty-state padding */
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-card-pad: 12px;         /* Default compact card padding */
+  --space-page-x: 12px;           /* Default compact page horizontal padding */
+  --space-section-gap: 12px;      /* Default gap between dashboard rows */
+
+  /* =========================================================================
+     9. RADIUS & SHAPE (PDF Page 10) — STRICT UNIVERSAL 4PX RADIUS
+     ========================================================================= */
+  --radius-sm: 2px;               /* Micro tags, inner elements */
+  --radius-md: 4px;               /* UNIVERSAL ENTERPRISE RADIUS: Cards, buttons, inputs, modals */
+  --radius-lg: 4px;               /* Consistent container radius */
+  --radius-xl: 8px;               /* Large slide-over drawers only */
+  --radius-full: 9999px;          /* Status pills, filter chips, avatars ONLY */
+
+  /* =========================================================================
+     10. CONTROL & LAYOUT DIMENSIONS (PDF Page 11)
+     ========================================================================= */
+  --control-height: 32px;         /* Default compact control height (inputs, selects, buttons) */
+  --control-height-comfortable: 36px; /* Comfortable density control height */
+  --control-height-lg: 40px;      /* Hero action button / prominent search bar */
+  --table-row-height: 32px;       /* Default compact data table row height */
+  --table-row-height-comfortable: 40px; /* Comfortable data table row height */
+  --topbar-height: 50px;          /* Global top application header bar */
+  --module-bar-height: 40px;      /* Sub-navigation module tab bar */
+  --sidebar-width: 256px;         /* Expanded primary navigation sidebar */
+  --sidebar-collapsed-width: 64px;/* Icon-only collapsed rail */
+  --settings-nav-width: 240px;    /* Left category list in settings layouts */
+  --settings-row-min-height: 56px;/* Minimum height of settings rows */
+
+  /* =========================================================================
+     11. ELEVATION & SHADOWS — LIGHT THEME (PDF Page 12)
+     ========================================================================= */
+  --ui-shadow-card: 0 2px 2px rgba(0, 0, 0, 0.06);
+  --ui-shadow-2: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --ui-shadow-menu: 0 2px 3px rgba(0, 0, 0, 0.16);
+  --ui-shadow-3: 0 4px 12px rgba(0, 0, 0, 0.16);
+  --ui-shadow-4: 0 16px 48px rgba(20, 34, 56, 0.18);
+  --ui-shadow-topbar: 0 2px 4px rgba(0, 0, 0, 0.07);
+
+  /* =========================================================================
+     12. TYPOGRAPHY SYSTEM (PDF Pages 8 & 9) — Inter Primary
+     ========================================================================= */
+  --fs-display: 20px;     --lh-display: 26px;     --fw-display: 600;  /* Home greeting only */
+  --fs-page: 18px;        --lh-page: 24px;        --fw-page: 700;     /* PageHeader title */
+  --fs-section: 16px;     --lh-section: 22px;     --fw-section: 600;  /* Section headings */
+  --fs-h3: 14px;          --lh-h3: 20px;          --fw-h3: 600;       /* Card titles */
+  --fs-body: 13px;        --lh-body: 20px;        --fw-body: 400;     /* Core body copy, cells */
+  --fs-body-sm: 12px;     --lh-body-sm: 18px;     --fw-body-sm: 400;  /* Field labels, metadata */
+  --fs-caption: 12px;     --lh-caption: 18px;     --fw-caption: 400;  /* Helper text, chip copy */
+  --fs-eyebrow: 12px;     --lh-eyebrow: 16px;     --fw-eyebrow: 600;  /* Uppercase category kicker */
+  --fs-micro: 11px;       --lh-micro: 14px;       --fw-micro: 400;    /* Axis ticks, counters (min) */
+  --fs-metric: 48px;      --lh-metric: 48px;      --fw-metric: 300;   /* Large KPI metric number */
+  --fs-metric-unit: 24px; --lh-metric-unit: 28px; --fw-metric-unit: 300; /* Currency/unit beside metric */
+  --fs-code: 12px;        --lh-code: 18px;        --fw-code: 400;     /* Monospace keys & IDs */
+
+  /* =========================================================================
+     13. MOTION & TRANSITIONS (PDF Page 15)
+     ========================================================================= */
+  --motion-duration-fast: 120ms;     /* Switches, hover fills, checkmarks */
+  --motion-duration-standard: 150ms; /* Tabs, menus, button active states */
+  --motion-duration-medium: 200ms;   /* Drawers, accordions, collapse */
+  --motion-duration-slow: 320ms;     /* Major modal entries */
+  --motion-duration-reduced: 0ms;    /* Instant snap when reduced-motion active */
+  --motion-easing: cubic-bezier(0.2, 0, 0, 1);
+
+  /* =========================================================================
+     14. CONTENT WIDTHS & CONTAINERS (PDF Page 14)
+     ========================================================================= */
+  --content-width-narrow: 960px;
+  --content-width-standard: 1440px;
+  --content-width-full: 100%;
+}
+
+/* =============================================================================
+   DARK THEME TOKENS (PDF Pages 4, 5, 6 & 7)
+   Activated via html.dark OR [data-theme="dark"]
+   ============================================================================= */
+html.dark,
+[data-theme="dark"] {
+  /* Surfaces and lines (Dark Palette) */
+  --ui-bg: #08111F;               /* Midnight ground behind cards */
+  --ui-shell: #0B1730;            /* Top global bar & module bar */
+  --ui-surface: #0E1C33;          /* Navy elevated surface for cards, tables, modals */
+  --ui-surface-sub: #13243F;      /* Dark table header row, record section bars, row hover */
+  --ui-neutral-soft: #182A47;     /* Neutral chip fill, disabled control fill */
+  --ui-border: #22365A;           /* Dark hairline borders (1px) */
+  --ui-border-strong: #34507A;    /* Dark secondary button & control borders */
+  --ui-input-border: #6F86A6;     /* Dark input borders (meets 3:1 on surface) */
+  --ui-scrim: rgba(0, 0, 0, 0.62);/* High-contrast dark modal backdrop */
+
+  /* Typographic Inks (Dark Palette) */
+  --ui-text: #E7ECF1;             /* Primary text (high-contrast off-white) */
+  --ui-text-sub: #ACB9C8;         /* Secondary text: field labels, headers */
+  --ui-text-faint: #A0AEBD;       /* Placeholders, disabled text */
+  --ui-link: #75B5FF;             /* Light blue inline links and table record names */
+  --ui-metric: #5FD4C9;           /* Executive KPI metric ink (bright seafoam) */
+
+  /* Action & Accent (Dark Palette) */
+  --ui-accent: #4C9BFF;           /* Action color in dark mode (lighter for high contrast) */
+  --ui-accent-hover: #75B5FF;     /* Action hover */
+  --ui-accent-active: #9BC9FF;    /* Action active/pressed */
+  --ui-accent-soft: rgba(19, 123, 255, 0.16); /* Selected row/pill tint */
+  --ui-accent-tint: rgba(76, 155, 255, 0.14); /* Module-bar active tab tint */
+  --ui-on-accent: #07121F;        /* Dark text on light accent button */
+
+  /* Semantic Status (Dark Palette) */
+  --ui-positive: #65C58A;         /* Success green */
+  --ui-positive-soft: rgba(16, 126, 62, 0.14);
+  --ui-positive-strong: #A4E7BD;
+  --ui-warning: #FF9F43;          /* Warning amber/orange */
+  --ui-warning-soft: rgba(195, 85, 0, 0.14);
+  --ui-negative: #FF6B6B;         /* Error red */
+  --ui-negative-soft: rgba(210, 10, 10, 0.14);
+  --ui-info: #4C9BFF;             /* Info blue */
+  --ui-info-soft: rgba(19, 123, 255, 0.16);
+  --ui-neutral-tag: #A3B3C8;
+
+  /* Data Visualisation (Dark Palette) */
+  --viz-1: #4C9BFF;
+  --viz-2: #8AA6D6;
+  --viz-3: #76DED9;
+  --viz-4: #2BB8AF;
+  --viz-5: #E2CE7D;
+  --viz-6: #8590F2;
+  --viz-7: #FF8A66;
+  --viz-8: #FFB75D;
+  --viz-grid: #1B2B47;
+  --viz-status-resolved: #4CC27F;
+  --viz-status-handed: #8590F2;
+  --viz-status-waiting: #F5B83D;
+  --viz-status-dropped: #FF8A73;
+  --viz-sequential-1: #0E2347;
+  --viz-sequential-2: #12407F;
+  --viz-sequential-3: #137BFF;
+  --viz-sequential-4: #6FAEFF;
+  --viz-sequential-5: #D6E7FF;
+
+  /* Dark Elevation Shadows */
+  --ui-shadow-card: 0 2px 4px rgba(0, 0, 0, 0.4);
+  --ui-shadow-2: 0 2px 6px rgba(0, 0, 0, 0.5);
+  --ui-shadow-menu: 0 4px 12px rgba(0, 0, 0, 0.6);
+  --ui-shadow-3: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --ui-shadow-4: 0 16px 48px rgba(0, 0, 0, 0.7);
+  --ui-shadow-topbar: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* =============================================================================
+   REDUCED MOTION SUPPORT (PDF Page 15 & 28)
+   ============================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* =============================================================================
+   15. HELPER UTILITY CLASSES (Sprint 1)
+   ============================================================================= */
+.bg-ui-surface { background-color: var(--ui-surface) !important; }
+.bg-ui-surface-sub { background-color: var(--ui-surface-sub) !important; }
+.bg-ui-bg { background-color: var(--ui-bg) !important; }
+.bg-ui-accent { background-color: var(--ui-accent) !important; }
+.text-ui-primary { color: var(--ui-text) !important; }
+.text-ui-secondary { color: var(--ui-text-sub) !important; }
+.text-ui-muted { color: var(--ui-text-faint) !important; }
+.text-ui-accent { color: var(--ui-accent) !important; }
+.border-ui-border { border-color: var(--ui-border) !important; }
+.border-ui-strong { border-color: var(--ui-border-strong) !important; }
+.rounded-ui { border-radius: var(--radius-md) !important; }
+.h-ui-control { height: var(--control-height) !important; }
+
+

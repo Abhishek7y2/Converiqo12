@@ -1,0 +1,88 @@
+pipeline {
+    agent {
+        label 'converiqo1'
+    }
+
+    environment {
+        PROJECT_NAME = 'trainees-abhishekfrontend'
+        APP_NAME = 'trainees-abhishekfrontend'
+        APP_PORT = '2370'
+        NODE_ENV = 'staging'
+        NEXT_PUBLIC_API_URL = 'https://py-adminabhishek.converiqo.tech'
+        NEXT_PUBLIC_BACKEND_URL = 'https://py-adminabhishek.converiqo.tech'
+    }
+
+    stages {
+
+        stage("Collecting Requirements") {
+            steps {
+                sh '''
+                echo "Installing dependencies..."
+                if [ -d "frontend" ] && [ -f "frontend/package.json" ]; then
+                    cd frontend
+                fi
+                npm ci || npm install
+                '''
+            }
+        }
+
+        stage("Build Project") {
+            steps {
+                sh '''
+                echo "Building project..."
+                if [ -d "frontend" ] && [ -f "frontend/package.json" ]; then
+                    cd frontend
+                fi
+                npm run build
+                '''
+            }
+        }
+
+        stage("Deploy with PM2") {
+            steps {
+                sh '''
+                echo "Deploying with PM2..."
+                if [ -d "frontend" ] && [ -f "frontend/package.json" ]; then
+                    cd frontend
+                fi
+
+                if pm2 list | grep -q "$APP_NAME"; then
+                    echo "PM2 service already running. Restarting..."
+                    env PORT=$APP_PORT NODE_ENV=$NODE_ENV pm2 restart "$APP_NAME" --update-env
+                else
+                    echo "PM2 service not running. Starting..."
+                    env PORT=$APP_PORT NODE_ENV=$NODE_ENV pm2 start npm --name "$APP_NAME" -- start
+                fi
+
+                pm2 save
+                echo "Frontend deployed successfully on port $APP_PORT with PM2 name $APP_NAME"
+                echo "adminabhishek.converiqo.tech"
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                env.BUILD_STATUS = currentBuild.currentResult
+
+                emailext to: 'team-it@mobiloitte.com',
+                         subject: "PROJECT BUILD STATUS: ${env.PROJECT_NAME} #${env.BUILD_NUMBER}",
+                         body: """<html>
+                                    <body>
+                                        <p><b>Build has been ${env.BUILD_STATUS}</b></p>
+                                        <ul>
+                                            <li><strong>Project:</strong> ${env.PROJECT_NAME}</li>
+                                            <li><strong>Status:</strong> ${env.BUILD_STATUS}</li>
+                                            <li><strong>Build Number:</strong> ${env.BUILD_NUMBER}</li>
+                                            <li><strong>Build URL:</strong> ${env.BUILD_URL}</li>
+                                        </ul>
+                                    </body>
+                                </html>""",
+                         mimeType: 'text/html',
+                         attachLog: true
+            }
+        }
+    }
+}

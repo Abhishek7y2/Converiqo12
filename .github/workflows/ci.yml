@@ -1,0 +1,49 @@
+name: Converiqo Enterprise CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend Typecheck & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - name: Run Backend Unit & Security Suites
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/converiqo_test
+          JWT_ACCESS_SECRET: ci_test_access_secret_converiqo_32chars
+          JWT_REFRESH_SECRET: ci_test_refresh_secret_converiqo_32chars
+          VAULT_MASTER_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+        run: npx vitest run tests/phase0-security.test.ts tests/phase3-enterprise.test.ts tests/sprint1.test.ts tests/sprint6.test.ts tests/sprint10-whatsapp.test.ts tests/stage5-orchestrator.test.ts
+
+  frontend-uat11:
+    name: Frontend (UAT11) Typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Abhishek_Yadav_frontend_UAT11/trainees-converiqoai-admin-Abhishek_Unified_SingleApp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: Abhishek_Yadav_frontend_UAT11/trainees-converiqoai-admin-Abhishek_Unified_SingleApp/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit

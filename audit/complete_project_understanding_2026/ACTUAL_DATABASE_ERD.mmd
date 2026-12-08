@@ -1,0 +1,14 @@
+erDiagram
+    TENANT ||--o{ TENANT_MEMBERSHIP : has
+    USER ||--o{ TENANT_MEMBERSHIP : belongs_to
+    TENANT ||--o{ LEAD : owns
+    TENANT ||--o{ CONTACT : owns
+    TENANT ||--o{ VOICE_AGENT : configures
+    TENANT ||--o{ KNOWLEDGE_DOCUMENT : stores
+    KNOWLEDGE_DOCUMENT ||--o{ KNOWLEDGE_CHUNK : splits_into
+    KNOWLEDGE_DOCUMENT ||--o| KNOWLEDGE_INDEX_JOB : queued_by
+    TENANT ||--o{ WHATSAPP_CONVERSATION : hosts
+    WHATSAPP_CONVERSATION ||--o{ WHATSAPP_MESSAGE : contains
+    TENANT ||--o{ INBOX_CONVERSATION : aggregates
+    INBOX_CONVERSATION ||--o{ INBOX_ACTIVITY : logs
+    LEAD ||--o{ INBOX_CONVERSATION : linked_to

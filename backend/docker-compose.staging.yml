@@ -1,0 +1,148 @@
+version: '3.8'
+
+# =========================================================================
+# Converiqo Enterprise Suite — Staging Orchestration Compose
+# Isolates Staging API, Background Workers, PostgreSQL (pgvector), Redis, and Prometheus
+# =========================================================================
+
+services:
+  # -----------------------------------------------------------------------
+  # 1. Converiqo Core Backend API & WebSocket Gateway
+  # -----------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: converiqo-staging-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+      STORAGE_DRIVER: local
+      DATABASE_URL: postgresql://${STAGING_DB_USER:-postgres}:${STAGING_DB_PASSWORD:?Missing STAGING_DB_PASSWORD}@postgres:5432/${STAGING_DB_NAME:-converiqo_staging}?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Missing JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Missing JWT_REFRESH_SECRET}
+      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY:?Missing VAULT_MASTER_KEY}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:?Missing WHATSAPP_APP_SECRET}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:?Missing WHATSAPP_VERIFY_TOKEN}
+      CORS_ORIGIN: http://localhost:3000,http://localhost:5173,https://staging.converiqo.example
+      WORKFLOW_EXECUTION_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "npx prisma migrate deploy && node dist/server.js"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - converiqo-staging-net
+
+  # -----------------------------------------------------------------------
+  # 2. Knowledge Index & Background Worker
+  # -----------------------------------------------------------------------
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: converiqo-staging-worker
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      STORAGE_DRIVER: local
+      DATABASE_URL: postgresql://${STAGING_DB_USER:-postgres}:${STAGING_DB_PASSWORD:?Missing STAGING_DB_PASSWORD}@postgres:5432/${STAGING_DB_NAME:-converiqo_staging}?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Missing JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Missing JWT_REFRESH_SECRET}
+      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY:?Missing VAULT_MASTER_KEY}
+      WORKFLOW_EXECUTION_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    command: ["node", "dist/worker.js"]
+    networks:
+      - converiqo-staging-net
+
+  # -----------------------------------------------------------------------
+  # 3. PostgreSQL Database with pgvector Extension
+  # -----------------------------------------------------------------------
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: converiqo-staging-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${STAGING_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${STAGING_DB_PASSWORD:?Missing STAGING_DB_PASSWORD}
+      POSTGRES_DB: ${STAGING_DB_NAME:-converiqo_staging}
+    volumes:
+      - staging_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${STAGING_DB_USER:-postgres} -d ${STAGING_DB_NAME:-converiqo_staging}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - converiqo-staging-net
+
+  # -----------------------------------------------------------------------
+  # 4. Redis Cache, Lock & BullMQ Broker
+  # -----------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: converiqo-staging-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - staging_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - converiqo-staging-net
+
+  # -----------------------------------------------------------------------
+  # 5. Prometheus Observability Metrics Scraper
+  # -----------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: converiqo-staging-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.staging.yml:/etc/prometheus/prometheus.yml:ro
+      - staging_prometheus_data:/prometheus
+    depends_on:
+      - api
+    networks:
+      - converiqo-staging-net
+
+networks:
+  converiqo-staging-net:
+    driver: bridge
+
+volumes:
+  staging_postgres_data:
+    driver: local
+  staging_redis_data:
+    driver: local
+  staging_prometheus_data:
+    driver: local

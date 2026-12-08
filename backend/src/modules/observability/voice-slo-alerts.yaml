@@ -1,0 +1,65 @@
+# Converiqo Voice AI SLO & Alertmanager Rules
+# Target SLOs:
+#   - speechEnd -> first_audio_out: p50 <= 900ms, p95 <= 1500ms
+#   - Provider fallback rate: <= 10%
+#   - Call failure rate: <= 2%
+#   - Background recording/post-call queue age: <= 60s
+
+groups:
+  - name: converiqo-voice-slo
+    interval: 30s
+    rules:
+      - alert: VoiceFirstAudioOutP95High
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(voice_first_audio_out_ms_bucket[5m])) by (le)
+          ) > 1500
+        for: 5m
+        labels:
+          severity: critical
+          service: converiqo-voice-gateway
+        annotations:
+          summary: "Voice p95 first_audio_out latency exceeded 1.5s for 5m"
+          description: "p95 voice_first_audio_out_ms is {{ $value }}ms (SLO <= 1500ms)."
+
+      - alert: VoiceProviderFallbackRateHigh
+        expr: |
+          (
+            sum(rate(provider_fallback_total[5m]))
+            /
+            clamp_min(sum(rate(voice_turn_total_ms_count[5m])), 0.001)
+          ) > 0.10
+        for: 5m
+        labels:
+          severity: warning
+          service: converiqo-voice-gateway
+        annotations:
+          summary: "Voice provider fallback rate exceeded 10%"
+          description: "Fallback rate is {{ $value | humanizePercentage }} over the last 5m."
+
+      - alert: VoiceCallFailureRateHigh
+        expr: |
+          (
+            sum(rate(call_failed_total[5m]))
+            /
+            clamp_min(sum(rate(voice_turn_total_ms_count[5m])), 0.001)
+          ) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+          service: converiqo-voice-gateway
+        annotations:
+          summary: "Voice call failure rate exceeded 2%"
+          description: "Call failure rate is {{ $value | humanizePercentage }} over the last 5m."
+
+      - alert: VoiceQueueOldestAgeHigh
+        expr: |
+          max(converiqo_voice_queue_oldest_age_ms) > 60000
+        for: 2m
+        labels:
+          severity: warning
+          service: converiqo-voice-workers
+        annotations:
+          summary: "Voice background queue oldest job age exceeded 60s"
+          description: "Oldest queued voice job age is {{ $value }}ms (SLO <= 60000ms)."

@@ -1,0 +1,24 @@
+sequenceDiagram
+    participant C as Caller (PSTN)
+    participant T as Twilio Media Streams
+    participant G as TwilioStreamGateway
+    participant S as Streaming STT (Deepgram/AssemblyAI)
+    participant O as KnowledgeOrchestrator
+    participant L as LLM (Sarvam/Groq)
+    participant TTS as TTS (Cartesia/Sarvam)
+
+    C->>T: Answers Call
+    T->>G: WS Connect + start (streamToken, tenantId)
+    G->>C: playInitialGreeting (prewarmed <50ms)
+    C->>T: Speaks (8kHz mu-law 20ms frames)
+    T->>G: media events
+    G->>S: Forward raw mu-law frames
+    S-->>G: Interim & Final Transcript
+    G->>O: prepareVoiceTurnContext()
+    O-->>G: Grounded System Prompt
+    G->>L: streamLlmWithHedging() (or respond fallback)
+    L-->>G: Clauses
+    G->>TTS: synthesizeMulaw8k()
+    TTS-->>G: 8kHz mu-law Buffer
+    G->>T: media frames + mark
+    T->>C: Caller Hears Response

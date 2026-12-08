@@ -1,0 +1,9 @@
+flowchart LR
+    CRM["CRM & Finance"] <-->|"Leads / Orders / Appointments"| ORCH["KnowledgeOrchestrator + DynamicTools"]
+    VOICE["Voice AI (/ws/v1/twilio-stream)"] -->|"prepareVoiceTurnContext / respond"| ORCH
+    WA["WhatsApp AI Queue (BullMQ)"] -->|"respond()"| ORCH
+    ORCH -->|"searchKnowledge / CAG"| KB["Knowledge Engine (512MB RAM + pgvector)"]
+    VOICE -->|"CALL_TRANSCRIPT + Post-Call"| INBOX["Unified Inbox (/ws/v1/inbox)"]
+    WA -->|"inbox:new_message"| INBOX
+    CRM -->|"WorkflowOutbox"| AUTO["Automation Engine (BullMQ)"]
+    AUTO -->|"SEND_WHATSAPP_MESSAGE"| WA

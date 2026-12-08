@@ -1,0 +1,41 @@
+name: Voice AI CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+jobs:
+  voice-fast-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/converiqo_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - run: |
+          npx vitest run \
+            tests/provider-router.test.ts \
+            tests/session-registry.test.ts \
+            tests/voice-queues.test.ts \
+            tests/voice-observability.test.ts \
+            tests/voice-security.test.ts \
+            tests/voice-turn-taking.test.ts \
+            tests/voice-humanize.test.ts \
+            tests/voice-tenant-isolation.test.ts \
+            tests/voice-harness.test.ts \
+            tests/tier3-streaming.test.ts \
+            tests/stage5-orchestrator.test.ts
